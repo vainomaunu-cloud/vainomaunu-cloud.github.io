@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Väinön pelit</title>
+  <meta name="description" content="Selainpelit: Legends Veylora ja Browt Simulator.">
+  <link rel="icon" type="image/png" href="/browt-simulator/browt%20front.png">
+  <style>
+    :root {
+      --bg: #1b2a17;
+      --panel: #2b3f22;
+      --edge: #0f170c;
+      --text: #f4f1de;
+      --muted: #b9c4a4;
+      --accent: #ffd447;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      min-height: 100vh;
+      background:
+        repeating-linear-gradient(0deg, transparent 0 15px, rgba(0,0,0,.08) 15px 16px),
+        repeating-linear-gradient(90deg, transparent 0 15px, rgba(0,0,0,.08) 15px 16px),
+        var(--bg);
+      color: var(--text);
+      font-family: "Courier New", ui-monospace, monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 16px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(28px, 6vw, 48px);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 3px 3px 0 var(--edge);
+      text-align: center;
+    }
+    .lead { margin: 0 0 40px; color: var(--muted); text-align: center; }
+    .games {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 24px;
+      width: 100%;
+      max-width: 760px;
+    }
+    .card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 24px 20px;
+      background: var(--panel);
+      border: 4px solid var(--edge);
+      box-shadow: 6px 6px 0 var(--edge);
+      color: inherit;
+      text-decoration: none;
+      transition: transform .1s, box-shadow .1s;
+    }
+    .card:hover, .card:focus-visible {
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0 var(--edge);
+      outline: none;
+    }
+    .card:active { transform: translate(3px, 3px); box-shadow: 3px 3px 0 var(--edge); }
+    .art {
+      width: 128px; height: 128px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,.2);
+      border: 3px solid var(--edge);
+    }
+    .art img { width: 112px; height: 112px; object-fit: contain; image-rendering: pixelated; }
+    .card h2 { margin: 4px 0 0; font-size: 22px; text-transform: uppercase; }
+    .card p { margin: 0; color: var(--muted); text-align: center; line-height: 1.4; }
+    .play {
+      margin-top: 8px;
+      padding: 8px 20px;
+      background: var(--accent);
+      color: var(--edge);
+      font-weight: bold;
+      border: 3px solid var(--edge);
+    }
+    footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Väinön pelit</h1>
+  <p class="lead">Valitse peli ja pelaa suoraan selaimessa.</p>
+
+  <main class="games">
+    <a class="card" href="/legends-veylora/">
+      <div class="art"><img src="/legends-veylora/duckonda.png" alt=""></div>
+      <h2>Legends Veylora</h2>
+      <p>Otuspeli: tutki metsiä, taistele villejä otuksia vastaan ja nappaa ne pyydyspalloilla.</p>
+      <span class="play">PELAA ▶</span>
+    </a>
+
+    <a class="card" href="/browt-simulator/">
+      <div class="art"><img src="/browt-simulator/browt%20front.png" alt=""></div>
+      <h2>Browt Simulator</h2>
+      <p>Seikkaile Browtina eri asuissa ja selvitä kentät.</p>
+      <span class="play">PELAA ▶</span>
+    </a>
+  </main>
+
+  <footer>Tehty GitHub Pagesilla</footer>
+</body>
+</html>
