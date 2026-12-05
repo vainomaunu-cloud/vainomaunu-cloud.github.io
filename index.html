@@ -623,7 +623,6 @@
       });
       cart.addEventListener('focus', () => select(i));
       cart.addEventListener('click', e => {
-        if (suppressClick) { e.preventDefault(); suppressClick = false; return; } // Browt raahattiin, ei avata peliä
         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
         e.preventDefault();
         select(i, false);
@@ -651,7 +650,6 @@
     const HELD = '/browt-held.png'; // Browt roikkuu kädessä
     const BW = 96, GRAV = 2200, MAXB = 12;
     const buddies = [];
-    let suppressClick = false;
     new Image().src = SIDE; new Image().src = HELD; // esilataa kuvat
 
     // maan korkeus näytön x-kohdassa (sama kaava kuin lähimmällä kukkulalla)
@@ -744,34 +742,20 @@
       for (const b of buddies) if (!b.held) { b.vx = b.vy = 0; b.y = groundAt(b.x); render(b); }
     }
 
-    // kasetin Browt-kuva: raahaa niin siitä irtoaa oma Browt, napautus avaa pelin
+    // kasetin Browt-kuva: painamalla Browt irtoaa käteen. Kuva ei koskaan avaa peliä
+    // (peli avautuu muusta kortista ja PELAA-napista).
     const browtImg = document.querySelector('img[src="' + FRONT + '"]');
     browtImg.draggable = false;
     browtImg.classList.add('grab');
-    browtImg.title = 'Raahaa Browt taustalle!';
+    browtImg.title = 'Ota Browt ja pudota se taustalle!';
+    browtImg.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
     browtImg.addEventListener('pointerdown', e => {
       if (e.button !== 0) return;
       e.preventDefault();
-      const sx = e.clientX, sy = e.clientY;
-      try { browtImg.setPointerCapture(e.pointerId); } catch (err) {}
-      const move = ev => {
-        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return;
-        cleanup();
-        suppressClick = true;
-        setTimeout(() => { suppressClick = false; }, 1500); // varmuuden vuoksi
-        const b = makeBuddy(ev.clientX, ev.clientY + BW / 2);
-        render(b);
-        startHold(b, ev, browtImg, 0.0001, BW / 2);
-        sparkle(slots[2], 8, 50);
-      };
-      const cleanup = () => {
-        browtImg.removeEventListener('pointermove', move);
-        browtImg.removeEventListener('pointerup', cleanup);
-        browtImg.removeEventListener('pointercancel', cleanup);
-      };
-      browtImg.addEventListener('pointermove', move);
-      browtImg.addEventListener('pointerup', cleanup);
-      browtImg.addEventListener('pointercancel', cleanup);
+      const b = makeBuddy(e.clientX, e.clientY + BW / 2);
+      render(b);
+      startHold(b, e, browtImg, 0.0001, BW / 2);
+      sparkle(slots[2], 8, 50);
     });
   })();
   </script>
