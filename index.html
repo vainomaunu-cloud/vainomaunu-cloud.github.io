@@ -4,114 +4,625 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Väinön pelit</title>
-  <meta name="description" content="Selainpelit: Legends Veylora ja Browt Simulator.">
+  <meta name="description" content="Selainpelit: Legends Veylora, Legends Olympos ja Browt Simulator.">
+  <meta name="theme-color" content="#120c2a">
   <link rel="icon" type="image/png" href="/browt-simulator/browt%20front.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #1b2a17;
-      --panel: #2b3f22;
-      --edge: #0f170c;
-      --text: #f4f1de;
-      --muted: #b9c4a4;
-      --accent: #ffd447;
+      --ink: #0a0716;
+      --cream: #fff1d0;
+      --muted: #d7cdb3;
+      --night: #120c2a;
+      --u: 4px; /* yksi "pikseli" */
+      --pixel: "Press Start 2P", "Courier New", monospace;
+      --term: "VT323", "Courier New", monospace;
     }
     * { box-sizing: border-box; }
     html, body { margin: 0; }
     body {
       min-height: 100vh;
+      background: var(--night);
+      color: var(--cream);
+      font-family: var(--term);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ---------- tausta, CRT ja käynnistys ---------- */
+    #sky {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      image-rendering: pixelated;
+      z-index: 0;
+    }
+    .crt {
+      position: fixed; inset: 0; z-index: 40; pointer-events: none;
       background:
-        repeating-linear-gradient(0deg, transparent 0 15px, rgba(0,0,0,.08) 15px 16px),
-        repeating-linear-gradient(90deg, transparent 0 15px, rgba(0,0,0,.08) 15px 16px),
-        var(--bg);
-      color: var(--text);
-      font-family: "Courier New", ui-monospace, monospace;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 48px 16px;
+        repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+      animation: flicker 4s steps(1) infinite;
+    }
+    @keyframes flicker {
+      0%, 100% { opacity: 1; }
+      41% { opacity: .9; }
+      42% { opacity: 1; }
+      77% { opacity: .94; }
+      78% { opacity: 1; }
+    }
+    .boot {
+      position: fixed; inset: 0; z-index: 50; pointer-events: none;
+      background: #000;
+      animation: boot-fade .35s .6s steps(4) forwards;
+    }
+    .boot::after {
+      content: ""; position: absolute; inset: 0;
+      background: var(--cream);
+      transform: scale(0, .004);
+      animation: boot-line .6s steps(8) forwards;
+    }
+    @keyframes boot-line {
+      0%   { transform: scale(0, .004); }
+      45%  { transform: scale(1, .004); }
+      100% { transform: scale(1, 1); opacity: 0; }
+    }
+    @keyframes boot-fade { to { opacity: 0; visibility: hidden; } }
+
+    /* ---------- sisältö ---------- */
+    .wrap {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 72px 20px 56px;
+      min-height: 100vh;
     }
     h1 {
-      margin: 0 0 8px;
-      font-size: clamp(28px, 6vw, 48px);
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      text-shadow: 3px 3px 0 var(--edge);
+      margin: 0;
+      font-family: var(--pixel);
+      font-weight: 400;
+      font-size: clamp(26px, 7.2vw, 68px);
+      line-height: 1.2;
       text-align: center;
+      color: var(--cream);
+      text-shadow:
+        0 var(--u) 0 #f2c14e,
+        0 calc(var(--u)*2) 0 #c8762f,
+        0 calc(var(--u)*3) 0 #7a3b3b,
+        0 calc(var(--u)*4) 0 var(--ink),
+        calc(var(--u)*2) calc(var(--u)*6) 0 rgba(0,0,0,.45);
+      filter: drop-shadow(0 0 18px rgba(255, 200, 120, .35));
+      animation: rise .5s .55s steps(5) both;
     }
-    .lead { margin: 0 0 40px; color: var(--muted); text-align: center; }
-    .games {
+    h1 .ch { display: inline-block; animation: wave 1.6s steps(4) infinite; animation-delay: calc(var(--n) * -.12s); }
+    h1 .sp { display: inline-block; width: .6em; }
+    @keyframes wave {
+      0%, 100% { transform: translateY(0); }
+      25% { transform: translateY(calc(var(--u) * -1)); }
+      50% { transform: translateY(calc(var(--u) * -2)); }
+      75% { transform: translateY(calc(var(--u) * -1)); }
+    }
+    .lead {
+      margin: 40px 0 0;
+      font-size: clamp(22px, 3.2vw, 28px);
+      color: var(--muted);
+      text-align: center;
+      text-shadow: 2px 2px 0 var(--ink);
+      animation: rise .5s .7s steps(5) both;
+    }
+    @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+
+    .sound {
+      position: fixed; top: 14px; right: 14px; z-index: 30;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px;
+      font: 10px/1 var(--pixel);
+      color: var(--cream);
+      background: #2a1d55;
+      border: 0;
+      box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink),
+                  inset 4px 4px 0 rgba(255,255,255,.12), inset -4px -4px 0 rgba(0,0,0,.35);
+      cursor: pointer;
+    }
+    .sound .spk {
+      width: 16px; height: 16px; background: currentColor;
+      clip-path: polygon(0 31%, 31% 31%, 63% 0, 63% 100%, 31% 69%, 0 69%);
+    }
+    .sound[aria-pressed="true"] { background: #3d7a2c; }
+    .sound:focus-visible { outline: 4px solid #f2c14e; outline-offset: 6px; }
+
+    /* ---------- kasetit ---------- */
+    .shelf {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 24px;
-      width: 100%;
-      max-width: 1000px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 44px;
+      width: 100%; max-width: 1080px;
+      margin-top: 72px;
     }
-    .card {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      padding: 24px 20px;
-      background: var(--panel);
-      border: 4px solid var(--edge);
-      box-shadow: 6px 6px 0 var(--edge);
-      color: inherit;
-      text-decoration: none;
-      transition: transform .1s, box-shadow .1s;
-    }
-    .card:hover, .card:focus-visible {
-      transform: translate(-2px, -2px);
-      box-shadow: 8px 8px 0 var(--edge);
+    .slot { position: relative; animation: drop .55s steps(5) both; animation-delay: calc(.85s + var(--i) * .14s); }
+    @keyframes drop { from { opacity: 0; transform: translateY(-60px); } to { opacity: 1; transform: none; } }
+
+    .cart {
+      --rx: 0deg; --ry: 0deg; --lift: 0px;
+      position: relative; display: block;
+      color: inherit; text-decoration: none;
+      transform: perspective(800px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift));
+      transition: transform .14s ease-out;
+      filter:
+        drop-shadow(var(--u) 0 0 var(--ink)) drop-shadow(calc(var(--u) * -1) 0 0 var(--ink))
+        drop-shadow(0 var(--u) 0 var(--ink)) drop-shadow(0 calc(var(--u) * -1) 0 var(--ink))
+        drop-shadow(calc(var(--u)*2) calc(var(--u)*3) 0 rgba(0,0,0,.5));
       outline: none;
     }
-    .card:active { transform: translate(3px, 3px); box-shadow: 3px 3px 0 var(--edge); }
+    .shell {
+      --s: 6px;
+      position: relative;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 0 18px 22px;
+      background: color-mix(in srgb, var(--acc) 18%, #2b2442);
+      box-shadow: inset 6px 6px 0 rgba(255,255,255,.10), inset -6px -6px 0 rgba(0,0,0,.30);
+      clip-path: polygon(
+        0 calc(var(--s)*2), var(--s) calc(var(--s)*2), var(--s) var(--s), calc(var(--s)*2) var(--s), calc(var(--s)*2) 0,
+        calc(100% - var(--s)*2) 0, calc(100% - var(--s)*2) var(--s), calc(100% - var(--s)) var(--s), calc(100% - var(--s)) calc(var(--s)*2), 100% calc(var(--s)*2),
+        100% calc(100% - var(--s)*2), calc(100% - var(--s)) calc(100% - var(--s)*2), calc(100% - var(--s)) calc(100% - var(--s)), calc(100% - var(--s)*2) calc(100% - var(--s)), calc(100% - var(--s)*2) 100%,
+        calc(var(--s)*2) 100%, calc(var(--s)*2) calc(100% - var(--s)), var(--s) calc(100% - var(--s)), var(--s) calc(100% - var(--s)*2), 0 calc(100% - var(--s)*2));
+    }
+    .grip {
+      width: 60%; height: 22px; margin: 18px 0 14px;
+      background: repeating-linear-gradient(to bottom, rgba(0,0,0,.35) 0 4px, rgba(255,255,255,.07) 4px 8px);
+    }
+    .label {
+      width: 100%;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 14px 12px 16px;
+      background:
+        repeating-linear-gradient(to bottom, transparent 0 8px, rgba(0,0,0,.12) 8px 12px) bottom / 100% 24px no-repeat,
+        var(--acc);
+      box-shadow: inset 4px 4px 0 rgba(255,255,255,.35), inset -4px -4px 0 rgba(0,0,0,.25);
+    }
     .art {
-      width: 128px; height: 128px;
+      position: relative;
+      width: 136px; height: 136px;
       display: flex; align-items: center; justify-content: center;
-      background: rgba(0,0,0,.2);
-      border: 3px solid var(--edge);
+      background:
+        radial-gradient(circle at 50% 40%, rgba(255,255,255,.22), transparent 62%),
+        color-mix(in srgb, var(--acc) 30%, #120c2a);
+      box-shadow: 0 0 0 4px var(--ink), inset 4px 4px 0 rgba(0,0,0,.35);
+      overflow: hidden;
     }
-    .art img { width: 112px; height: 112px; object-fit: contain; image-rendering: pixelated; }
-    .card h2 { margin: 4px 0 0; font-size: 22px; text-transform: uppercase; }
-    .card p { margin: 0; color: var(--muted); text-align: center; line-height: 1.4; }
+    .art img {
+      width: 112px; height: 112px; object-fit: contain;
+      image-rendering: pixelated; image-rendering: crisp-edges;
+      image-rendering: pixelated;
+    }
+    .art::after { /* kiiltoviiva */
+      content: ""; position: absolute; top: -20%; bottom: -20%; width: 16px; left: -40px;
+      background: rgba(255,255,255,.35);
+      transform: skewX(-20deg);
+    }
+    .cart h2 {
+      margin: 14px 0 0;
+      font: 400 14px/1.5 var(--pixel);
+      color: var(--ink);
+      text-align: center;
+    }
+    .cart p {
+      margin: 16px 4px 0;
+      max-width: 30ch;
+      font-size: 22px; line-height: 1.05;
+      color: var(--muted);
+      text-align: center;
+    }
     .play {
-      margin-top: 8px;
-      padding: 8px 20px;
-      background: var(--accent);
-      color: var(--edge);
-      font-weight: bold;
-      border: 3px solid var(--edge);
+      margin-top: 20px;
+      padding: 12px 16px 10px;
+      font: 12px/1 var(--pixel);
+      color: var(--ink);
+      background: var(--btn, #ffd447);
+      box-shadow: 0 -4px 0 var(--ink), 0 4px 0 var(--ink), -4px 0 0 var(--ink), 4px 0 0 var(--ink),
+                  inset 4px 4px 0 rgba(255,255,255,.45), inset -4px -4px 0 rgba(0,0,0,.25);
     }
-    footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+    .play b { font-weight: 400; display: inline-block; }
+
+    /* osoitin valitun kasetin yllä */
+    .cursor {
+      position: absolute; left: 50%; top: -34px; z-index: 2;
+      width: 24px; height: 12px; margin-left: -12px;
+      background: var(--acc);
+      clip-path: polygon(0 0, 100% 0, 100% 33%, 83% 33%, 83% 67%, 67% 67%, 67% 100%, 33% 100%, 33% 67%, 17% 67%, 17% 33%, 0 33%);
+      filter: drop-shadow(0 4px 0 var(--ink));
+      opacity: 0;
+    }
+
+    /* valittu / hover / fokus */
+    .slot.sel .cart { --lift: -10px; }
+    .slot.sel .cart {
+      filter:
+        drop-shadow(var(--u) 0 0 var(--ink)) drop-shadow(calc(var(--u) * -1) 0 0 var(--ink))
+        drop-shadow(0 var(--u) 0 var(--ink)) drop-shadow(0 calc(var(--u) * -1) 0 var(--ink))
+        drop-shadow(0 0 22px color-mix(in srgb, var(--acc) 70%, transparent))
+        drop-shadow(calc(var(--u)*3) calc(var(--u)*5) 0 rgba(0,0,0,.45));
+    }
+    .slot.sel .cursor { opacity: 1; animation: point .6s steps(2) infinite; }
+    .slot.sel .art img { animation: hop .5s steps(2) infinite; }
+    .slot.sel .art::after { animation: shine .9s steps(6) 1; }
+    .slot.sel .play b { animation: blink .5s steps(2) infinite; }
+    .cart:focus-visible .shell { outline: 4px dashed var(--cream); outline-offset: -12px; }
+    .cart:active { --lift: 2px; }
+    .cart.launch .shell { animation: flash .3s steps(2) 2; }
+    @keyframes point { 50% { transform: translateY(6px); } }
+    @keyframes hop { 50% { transform: translateY(-6px); } }
+    @keyframes shine { to { left: 120%; } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes flash { 50% { filter: brightness(1.8); } }
+
+    /* kipinät */
+    .spark {
+      position: absolute; z-index: 3; pointer-events: none;
+      width: 4px; height: 4px; background: var(--c);
+      box-shadow: 4px 0 0 var(--c), -4px 0 0 var(--c), 0 4px 0 var(--c), 0 -4px 0 var(--c);
+      animation: spark .7s steps(5) forwards;
+    }
+    @keyframes spark {
+      0% { transform: translate(0, 0) scale(.5); opacity: 1; }
+      60% { opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(1.4); opacity: 0; }
+    }
+
+    .hint {
+      margin: 56px 0 0;
+      font-size: 22px; color: var(--muted);
+      text-shadow: 2px 2px 0 var(--ink);
+      animation: blink 1.2s steps(2) infinite;
+    }
+    @media (hover: none) { .hint { display: none; } }
+    footer {
+      margin-top: auto; padding-top: 48px;
+      font-size: 20px; color: var(--muted);
+      text-shadow: 2px 2px 0 var(--ink);
+    }
+
+    @media (max-width: 900px) {
+      .shelf { grid-template-columns: repeat(auto-fit, minmax(260px, 340px)); justify-content: center; gap: 56px 32px; }
+    }
+    @media (max-width: 480px) {
+      .wrap { padding-top: 64px; }
+      .lead { margin-top: 28px; }
+      .shelf { margin-top: 64px; gap: 60px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .boot { display: none; }
+      .slot.sel .cursor { opacity: 1; }
+    }
   </style>
 </head>
 <body>
-  <h1>Väinön pelit</h1>
-  <p class="lead">Valitse peli ja pelaa suoraan selaimessa.</p>
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div class="crt" aria-hidden="true"></div>
+  <div class="boot" aria-hidden="true"></div>
 
-  <main class="games">
-    <a class="card" href="/legends-veylora/">
-      <div class="art"><img src="/legends-veylora/sprites/icon_192.png" alt=""></div>
-      <h2>Legends Veylora</h2>
-      <p>Otuspeli: tutki metsiä, taistele villejä otuksia vastaan ja nappaa ne pyydyspalloilla.</p>
-      <span class="play">PELAA ▶</span>
-    </a>
+  <button class="sound" type="button" aria-pressed="false" title="Äänet päälle tai pois">
+    <span class="spk" aria-hidden="true"></span><span class="sound-txt">ÄÄNET: POIS</span>
+  </button>
 
-    <a class="card" href="/legends-veylora/?world=olympos">
-      <div class="art"><img src="/legends-veylora/sprites/center_olympos.png" alt=""></div>
-      <h2>Legends Olympos</h2>
-      <p>Syksyinen niitty, Professori Koivun laboratorio ja tuhottu Sparta. Aloita ilman otuksia.</p>
-      <span class="play">PELAA ▶</span>
-    </a>
+  <div class="wrap">
+    <h1 id="title">Väinön pelit</h1>
+    <p class="lead">Valitse peli ja pelaa suoraan selaimessa.</p>
 
-    <a class="card" href="/browt-simulator/">
-      <div class="art"><img src="/browt-simulator/browt%20front.png" alt=""></div>
-      <h2>Browt Simulator</h2>
-      <p>Seikkaile Browtina eri asuissa ja selvitä kentät.</p>
-      <span class="play">PELAA ▶</span>
-    </a>
-  </main>
+    <main class="shelf">
+      <div class="slot" style="--i:0; --acc:#7ad35a; --btn:#ffd447">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/legends-veylora/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/legends-veylora/sprites/icon_192.png" alt="" width="112" height="112"></div>
+              <h2>Legends Veylora</h2>
+            </div>
+            <p>Otuspeli: tutki metsiä, taistele villejä otuksia vastaan ja nappaa ne pyydyspalloilla.</p>
+            <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
 
-  <footer>Tehty GitHub Pagesilla</footer>
+      <div class="slot" style="--i:1; --acc:#f2c14e; --btn:#fff1d0">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/legends-veylora/?world=olympos">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/legends-veylora/sprites/center_olympos.png" alt="" width="112" height="112"></div>
+              <h2>Legends Olympos</h2>
+            </div>
+            <p>Syksyinen niitty, Professori Koivun laboratorio ja tuhottu Sparta. Aloita ilman otuksia.</p>
+            <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="slot" style="--i:2; --acc:#c6e04a; --btn:#ffd447">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/browt-simulator/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/browt-simulator/browt%20front.png" alt="" width="112" height="112"></div>
+              <h2>Browt Simulator</h2>
+            </div>
+            <p>Seikkaile Browtina eri asuissa ja selvitä kaikki kentät.</p>
+            <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+    </main>
+
+    <p class="hint">Nuolinäppäimet: valitse. Enter: pelaa.</p>
+    <footer>Tehty GitHub Pagesilla</footer>
+  </div>
+
+  <script>
+  (() => {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---------- otsikon aaltokirjaimet ---------- */
+    const h1 = document.getElementById('title');
+    const text = h1.textContent;
+    h1.setAttribute('aria-label', text);
+    h1.textContent = '';
+    [...text].forEach((c, n) => {
+      const s = document.createElement('span');
+      s.setAttribute('aria-hidden', 'true');
+      if (c === ' ') s.className = 'sp';
+      else { s.className = 'ch'; s.textContent = c; s.style.setProperty('--n', n); }
+      h1.appendChild(s);
+    });
+
+    /* ---------- pikselimaisema ---------- */
+    const cv = document.getElementById('sky');
+    const ctx = cv.getContext('2d');
+    let W, H, S, stars = [], flies = [], skyImg, shoot = null;
+    let mx = 0, smx = 0;
+    const SKY = ['#120c2a', '#1a1238', '#241747', '#321e57', '#452763', '#5e3168', '#7c3d68', '#9e4d62', '#c2665a'];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const hash = x => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+    function resize() {
+      S = innerWidth < 700 ? 3 : 4;
+      W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
+      cv.width = W; cv.height = H;
+      // valmiiksi piirretty taivas raitoineen ja ditheröinteineen
+      skyImg = document.createElement('canvas'); skyImg.width = W; skyImg.height = H;
+      const g = skyImg.getContext('2d');
+      const band = Math.ceil(H * 0.66 / SKY.length);
+      for (let i = 0; i < SKY.length; i++) {
+        g.fillStyle = SKY[i]; g.fillRect(0, i * band, W, band + 1);
+        if (i < SKY.length - 1) {          // ruutukuvio raitojen saumaan
+          g.fillStyle = SKY[i + 1];
+          const y0 = (i + 1) * band - 2;
+          for (let y = y0; y < y0 + 2; y++) for (let x = (y & 1); x < W; x += 2) g.fillRect(x, y, 1, 1);
+        }
+      }
+      g.fillStyle = SKY[SKY.length - 1]; g.fillRect(0, SKY.length * band, W, H);
+      stars = [];
+      const n = Math.floor(W * H * 0.55 / 160);
+      for (let i = 0; i < n; i++) stars.push({ x: Math.floor(rnd(0, W)), y: Math.floor(rnd(0, H * 0.55)), p: rnd(0, 6.28), sp: rnd(1, 3), big: Math.random() < 0.08 });
+      flies = [];
+      for (let i = 0; i < Math.max(12, W / 22); i++) flies.push({ x: rnd(0, W), y: rnd(H * 0.72, H * 0.98), p: rnd(0, 6.28), s: rnd(.4, 1.2) });
+    }
+
+    function hillY(x, base, a, f1, f2, seed) {
+      return base - Math.abs(Math.sin(x * f1 + seed)) * a - Math.sin(x * f2 + seed * 2) * a * 0.3;
+    }
+
+    function draw(t) {
+      smx += (mx - smx) * 0.05;
+      const sy = (window.scrollY || 0) / S;
+      ctx.drawImage(skyImg, 0, 0);
+
+      // tähdet
+      for (const s of stars) {
+        const b = Math.sin(t * s.sp + s.p);
+        if (b < -0.6) continue;
+        ctx.fillStyle = b > 0.6 ? '#fff6d8' : '#a99bd6';
+        const x = s.x, y = Math.round(s.y - sy * 0.05);
+        ctx.fillRect(x, y, 1, 1);
+        if (s.big && b > 0.3) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+      }
+
+      // kuu
+      const mxp = Math.round(W * 0.87 + smx * 3), myp = Math.round(H * 0.11 - sy * 0.1), r = Math.max(6, Math.round(H / 34));
+      // ditheröity hehku kuun ympärillä
+      ctx.fillStyle = 'rgba(255,230,190,.16)';
+      const R = r * 2;
+      for (let y = -R; y <= R; y++) {
+        const w = Math.round(Math.sqrt(R * R - y * y));
+        for (let x = -w; x <= w; x++) if (((x + y) & 1) === 0) ctx.fillRect(mxp + x, myp + y, 1, 1);
+      }
+      for (let y = -r; y <= r; y++) {
+        const w = Math.round(Math.sqrt(r * r - y * y));
+        ctx.fillStyle = '#ffeec4'; ctx.fillRect(mxp - w, myp + y, w * 2, 1);
+      }
+      ctx.fillStyle = '#e6cf9c';
+      ctx.fillRect(mxp - Math.round(r * .4), myp - Math.round(r * .3), 2, 2);
+      ctx.fillRect(mxp + Math.round(r * .3), myp + Math.round(r * .2), 3, 2);
+      ctx.fillRect(mxp - Math.round(r * .1), myp + Math.round(r * .5), 2, 1);
+
+      // tähdenlento
+      if (!shoot && Math.random() < 0.004) shoot = { x: rnd(W * .1, W * .7), y: rnd(2, H * .25), l: 0 };
+      if (shoot) {
+        shoot.l += 1;
+        for (let i = 0; i < 10; i++) {
+          ctx.fillStyle = i < 3 ? '#fff6d8' : 'rgba(255,246,216,' + (1 - i / 10) + ')';
+          ctx.fillRect(Math.round(shoot.x + shoot.l * 3 - i * 2), Math.round(shoot.y + shoot.l * 1.2 - i * 0.8), 1, 1);
+        }
+        if (shoot.l > 40) shoot = null;
+      }
+
+      // kolme maisemakerrosta (kauimmainen hitaimmin)
+      const layers = [
+        { base: H * .62, a: H * .16, f1: .012, f2: .05, seed: 1, sp: 1.5, par: 2, col: '#2c2150', top: '#3b2c66', dy: .15 },
+        { base: H * .76, a: H * .09, f1: .02, f2: .07, seed: 4, sp: 4, par: 5, col: '#1c3a2e', top: '#2a5440', dy: .3 },
+        { base: H * .88, a: H * .06, f1: .03, f2: .09, seed: 9, sp: 9, par: 9, col: '#132b1a', top: '#2e5a2a', dy: .5, trees: true }
+      ];
+      for (const L of layers) {
+        const off = t * L.sp + smx * L.par;
+        const lift = sy * L.dy;
+        for (let x = 0; x < W; x++) {
+          const wx = Math.floor(x + off);
+          const y = Math.round(hillY(wx, L.base, L.a, L.f1, L.f2, L.seed) - lift);
+          ctx.fillStyle = L.top; ctx.fillRect(x, y, 1, 2);
+          ctx.fillStyle = L.col; ctx.fillRect(x, y + 2, 1, H - y);
+          if (L.trees && hash(wx) < 0.045) {
+            const h = 7 + Math.floor(hash(wx + 7) * 7);
+            ctx.fillStyle = '#0c1f12';
+            for (let i = 0; i < h; i++) {
+              const w = Math.floor(i / 2.2);
+              ctx.fillRect(x - w, y - h + i, w * 2 + 1, 1);
+            }
+            ctx.fillRect(x, y, 1, 2);
+          }
+        }
+      }
+
+      // tulikärpäset
+      for (const f of flies) {
+        const fx = (f.x + Math.sin(t * f.s + f.p) * 8 + t * f.s * 2) % W;
+        const fy = f.y + Math.cos(t * f.s * 1.3 + f.p) * 4 - sy * .5;
+        const on = Math.sin(t * 2.2 * f.s + f.p);
+        if (on > -0.2) {
+          ctx.fillStyle = on > 0.5 ? '#f4ff9a' : '#a6c94a';
+          ctx.fillRect(Math.round(fx), Math.round(fy), 1, 1);
+          if (on > 0.8) { ctx.fillStyle = 'rgba(244,255,154,.3)'; ctx.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 3, 3); }
+        }
+      }
+    }
+
+    let last = 0, raf = 0;
+    function loop(now) {
+      raf = requestAnimationFrame(loop);
+      if (now - last < 33) return; // ~30 fps riittää pikseleille
+      last = now;
+      draw(now / 1000);
+    }
+    resize();
+    if (reduce) { draw(0); }
+    else { raf = requestAnimationFrame(loop); }
+    let rt;
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); if (reduce) draw(0); }, 120); });
+    if (reduce) addEventListener('scroll', () => draw(0), { passive: true });
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; }, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (reduce) return;
+      if (document.hidden) cancelAnimationFrame(raf); else raf = requestAnimationFrame(loop);
+    });
+
+    /* ---------- äänet (vain käyttäjän luvalla) ---------- */
+    const btn = document.querySelector('.sound');
+    const btnTxt = btn.querySelector('.sound-txt');
+    let soundOn = false, ac = null;
+    try { soundOn = localStorage.getItem('vp-sound') === '1'; } catch (e) {}
+    function setSound(on) {
+      soundOn = on;
+      btn.setAttribute('aria-pressed', on);
+      btnTxt.textContent = on ? 'ÄÄNET: PÄÄLLÄ' : 'ÄÄNET: POIS';
+      try { localStorage.setItem('vp-sound', on ? '1' : '0'); } catch (e) {}
+    }
+    setSound(soundOn);
+    function tone(freq, start, dur, vol = .05, type = 'square') {
+      if (!soundOn) return;
+      if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+      if (ac.state === 'suspended') ac.resume();
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + start;
+      o.type = type; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + dur + .02);
+    }
+    const blip = () => { tone(880, 0, .05, .035); tone(1320, .04, .05, .025); };
+    const jingle = () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .06, .1, .05));
+    btn.addEventListener('click', () => { setSound(!soundOn); if (soundOn) jingle(); });
+
+    /* ---------- kasettien valinta, kallistus ja kipinät ---------- */
+    const slots = [...document.querySelectorAll('.slot')];
+    const carts = slots.map(s => s.querySelector('.cart'));
+    let sel = -1;
+    const accent = s => getComputedStyle(s).getPropertyValue('--acc').trim() || '#fff1d0';
+
+    function sparkle(slot, count, spread) {
+      if (reduce) return;
+      const cart = slot.querySelector('.cart');
+      const col = accent(slot);
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('i');
+        p.className = 'spark';
+        p.style.left = rnd(4, 96) + '%';
+        p.style.top = rnd(2, 70) + '%';
+        p.style.setProperty('--c', Math.random() < .4 ? '#fff1d0' : col);
+        const a = rnd(0, 6.28), d = rnd(spread * .4, spread);
+        p.style.setProperty('--dx', Math.round(Math.cos(a) * d / 4) * 4 + 'px');
+        p.style.setProperty('--dy', Math.round(Math.sin(a) * d / 4) * 4 - 12 + 'px');
+        p.style.animationDelay = rnd(0, .15) + 's';
+        p.addEventListener('animationend', () => p.remove());
+        cart.appendChild(p);
+      }
+    }
+
+    function select(i, withSound = true) {
+      if (i === sel) return;
+      if (sel >= 0) slots[sel].classList.remove('sel');
+      sel = i;
+      if (i < 0) return;
+      slots[i].classList.add('sel');
+      if (withSound) blip();
+      sparkle(slots[i], 6, 40);
+    }
+
+    let sparkTimer = null;
+    slots.forEach((slot, i) => {
+      const cart = carts[i];
+      cart.addEventListener('pointerenter', e => {
+        select(i);
+        if (e.pointerType === 'mouse' && !reduce) {
+          clearInterval(sparkTimer);
+          sparkTimer = setInterval(() => sparkle(slot, 1, 36), 260);
+        }
+      });
+      cart.addEventListener('pointerleave', () => {
+        clearInterval(sparkTimer);
+        cart.style.setProperty('--rx', '0deg'); cart.style.setProperty('--ry', '0deg');
+      });
+      cart.addEventListener('pointermove', e => {
+        if (e.pointerType !== 'mouse' || reduce) return;
+        const r = cart.getBoundingClientRect();
+        const dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5;
+        cart.style.setProperty('--rx', Math.round(-dy * 6) * 2 + 'deg'); // 2 asteen portaat
+        cart.style.setProperty('--ry', Math.round(dx * 8) * 2 + 'deg');
+      });
+      cart.addEventListener('focus', () => select(i));
+      cart.addEventListener('click', e => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        select(i, false);
+        jingle();
+        sparkle(slot, 18, 90);
+        cart.classList.add('launch');
+        setTimeout(() => { location.href = cart.href; }, reduce ? 0 : 420);
+      });
+    });
+    // takaisin-nappi palauttaa sivun välimuistista: poista välähdys
+    addEventListener('pageshow', () => carts.forEach(c => c.classList.remove('launch')));
+
+    // nuolinäppäimet kuin pelikonsolin valikossa
+    addEventListener('keydown', e => {
+      const k = e.key;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) return;
+      e.preventDefault();
+      const dir = (k === 'ArrowLeft' || k === 'ArrowUp') ? -1 : 1;
+      const next = sel < 0 ? 0 : (sel + dir + slots.length) % slots.length;
+      carts[next].focus();
+    });
+  })();
+  </script>
 </body>
 </html>
