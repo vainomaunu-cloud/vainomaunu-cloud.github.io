@@ -593,6 +593,8 @@ const state = {
   klefkite: false,  // you got the MEGA KLEFKITE out of the rock
   megaUntil: 0,     // KLEFKI is MEGA KLEFKI until this time (Date.now() ms)
   megaAnim: null,   // the Mega Evolution flash
+  caught: [],       // wild creatures you caught: { sp: 'klefki' | 'kabuto', shiny: true/false }
+  dexOpen: false,   // the COLLECTION screen is open
   objective: '',
   intro: -1,
   banner: null,
@@ -635,6 +637,7 @@ const maps = {};
   };
   carve([[4, 14], [4, 17], [9, 17], [11, 15], [13, 12], [17, 11], [19, 10], [19, 9]]);
   carve([[6, 17], [6, 21]]); // south exit
+  carve([[11, 15], [25, 15]]); // east exit to ROUTE 1
   for (const [x, y] of [[2, 4], [3, 5], [4, 4], [3, 3], [10, 6], [11, 5], [12, 5], [10, 4], [21, 17], [22, 18], [23, 17], [14, 18], [15, 19], [14, 19], [2, 17], [2, 18], [3, 19], [8, 9], [21, 13], [16, 15], [9, 20]])
     if (g[y][x] === 'r') g[y][x] = 'v';
   for (const [x, y] of [[8, 3], [15, 16], [22, 14], [3, 8], [20, 19], [13, 8]]) g[y][x] = 'k';
@@ -665,7 +668,50 @@ const maps = {};
       { x: 4, y: 14, to: 'house', tx: 5, ty: 7, dir: 1 },
       { x: 19, y: 9, to: 'lab', tx: 6, ty: 10, dir: 1 },
       { x: 6, y: 21, to: 'mines', tx: 8, ty: 1, dir: 0 },
+      { x: 25, y: 15, to: 'route1', tx: 1, ty: 7, dir: 3 },
     ],
+  };
+})();
+
+// ---- ROUTE 1: a green meadow east of town, wild creatures hide in the tall bushes ----
+(() => {
+  const W = 22, H = 14, g = grid(W, H, 'g');
+  fill(g, 0, 0, W, 1, 't'); fill(g, 0, H - 1, W, 1, 't'); fill(g, 0, 0, 1, H, 't'); fill(g, W - 1, 0, 1, H, 't');
+  fill(g, 0, 7, W, 1, 'p');   // the path from town (west) to the beach (east)
+  for (const [x, y, w, h] of [[3, 2, 5, 3], [10, 9, 5, 3], [15, 2, 4, 4], [2, 9, 4, 2]]) fill(g, x, y, w, h, 'G');
+  for (const [x, y] of [[9, 3], [12, 4], [18, 10], [8, 11], [1, 5]]) g[y][x] = 'f';
+  for (const [x, y] of [[9, 1], [20, 1], [1, 12], [17, 12], [7, 6], [13, 6]]) g[y][x] = 't';
+  maps.route1 = {
+    id: 'route1', name: 'ROUTE 1', w: W, h: H, g,
+    wild: [['klefki', 70], ['kabuto', 30]],
+    objects: [
+      { type: 'sign', x: 3, y: 6, text: ['ROUTE 1', 'Wild creatures hide in the tall bushes! West: PEBBLE TOWN  East: KABUTO BEACH'] },
+    ],
+    npcs: [],
+    warps: [
+      { x: 0, y: 7, to: 'town', tx: 24, ty: 15, dir: 2 },
+      { x: 21, y: 7, to: 'beach', tx: 1, ty: 4, dir: 3 },
+    ],
+  };
+})();
+
+// ---- KABUTO BEACH: bushes by the sea, lots of KABUTO ----
+(() => {
+  const W = 20, H = 14, g = grid(W, H, 'g');
+  fill(g, 0, 0, W, 1, 't'); fill(g, 0, 0, 1, H, 't'); fill(g, W - 1, 0, 1, H, 't');
+  fill(g, 1, 7, W - 2, 3, 'p');    // sand
+  fill(g, 0, 10, W, H - 10, 'w');  // the sea
+  g[4][0] = 'p'; fill(g, 1, 4, 3, 1, 'p');
+  for (const [x, y, w, h] of [[5, 1, 5, 4], [12, 2, 5, 4], [3, 8, 3, 2], [14, 8, 4, 2]]) fill(g, x, y, w, h, 'G');
+  for (const [x, y] of [[11, 1], [2, 2], [18, 5]]) g[y][x] = 'f';
+  maps.beach = {
+    id: 'beach', name: 'KABUTO BEACH', w: W, h: H, g,
+    wild: [['kabuto', 75], ['klefki', 25]],
+    objects: [
+      { type: 'sign', x: 2, y: 5, text: ['KABUTO BEACH', 'KABUTO love the bushes by the sand. Look closely!'] },
+    ],
+    npcs: [],
+    warps: [{ x: 0, y: 4, to: 'route1', tx: 20, ty: 7, dir: 2 }],
   };
 })();
 
@@ -796,6 +842,137 @@ function stepMega() {
   say(['KLEFKI Mega Evolved into MEGA KLEFKI!', { name: 'MEGA KLEFKI', text: 'KLEEEFFF!!' }, 'The Mega Evolution lasts 4 hours.'],
     () => { state.objective = 'Explore with MEGA KLEFKI!'; });
 }
+// ================================================================
+//  WILD CREATURES  (they jump out of the tall bushes on ROUTE 1 and KABUTO BEACH: catch them or run)
+// ================================================================
+const loadImg = src => { const i = new Image(); i.src = encodeURI(src); return i; };
+const CREATURES = {
+  klefki: { name: 'KLEFKI', img: loadImg('klefki.png'), shinyImg: loadImg('kiiltävä klefki.png'), catchRate: 0.5 },
+  kabuto: { name: 'KABUTO', img: loadImg('kabuto.png'), shinyImg: loadImg('kabuto kiiltävä.png'), catchRate: 0.55 },
+};
+const ENCOUNTER_CHANCE = 0.12;   // per step in tall bushes
+const SHINY_CHANCE = 1 / 50;
+const THROW_FLY = 30, WOBBLE = 30, CATCH_AT = THROW_FLY + WOBBLE * 3 + 10;
+let battle = null;
+
+function startEncounter(m) {
+  const total = m.wild.reduce((s, [, w]) => s + w, 0);
+  let r = Math.random() * total, sp = m.wild[0][0];
+  for (const [s, w] of m.wild) if ((r -= w) < 0) { sp = s; break; }
+  const shiny = Math.random() < SHINY_CHANCE;
+  battle = { sp, shiny, sel: 0, t: 0, phase: 'appear', msg: `A wild ${shiny ? 'SHINY ' : ''}${CREATURES[sp].name} jumped out of the bushes!` };
+}
+function battleSay(phase, msg) { Object.assign(battle, { phase, msg, t: 0 }); }
+function stepBattle() {
+  const b = battle, c = CREATURES[b.sp], cname = (b.shiny ? 'SHINY ' : '') + c.name;
+  b.t++;
+  if (b.phase === 'appear') { if (b.t > 30 && actionPressed()) battleSay('menu', 'What will you do?'); return; }
+  if (b.phase === 'menu') {
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].some(k => pressed[k])) b.sel ^= 1;
+    if (pressed['x'] || pressed['escape']) return battleSay('end', 'Got away safely!');
+    if (!actionPressed()) return;
+    if (b.sel === 1) return battleSay('end', 'Got away safely!');
+    b.caught = Math.random() < c.catchRate;
+    b.breakAt = THROW_FLY + WOBBLE * (1 + ((Math.random() * 3) | 0));   // it breaks free after 1-3 wobbles
+    return battleSay('throw', 'You threw a CATCH BALL!');
+  }
+  if (b.phase === 'throw') {
+    if (!b.caught && b.t >= b.breakAt) {
+      if (Math.random() < 0.3) return battleSay('end', `Oh no! The wild ${cname} broke free and ran away!`);
+      return battleSay('escaped', `Oh no! ${cname} broke free!`);
+    }
+    if (b.caught && b.t >= CATCH_AT) {
+      state.caught.push({ sp: b.sp, shiny: b.shiny }); b.inBall = true;
+      return battleSay('end', `Gotcha! ${cname} was caught! Press [C] to see your COLLECTION.`);
+    }
+    return;
+  }
+  if (b.phase === 'escaped') { if (b.t > 10 && actionPressed()) battleSay('menu', 'What will you do?'); return; }
+  if (b.phase === 'end' && b.t > 10 && actionPressed()) battle = null;
+}
+
+function drawBall(x, y, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.fillStyle = '#1b1b26'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8473a'; ctx.beginPath(); ctx.arc(0, 0, 14, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#1b1b26'; ctx.fillRect(-14, -2, 28, 4);
+  ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+function drawBattle(t) {
+  const b = battle, c = CREATURES[b.sp], beach = cur === maps.beach;
+  const g = ctx.createLinearGradient(0, 0, 0, CH);
+  g.addColorStop(0, beach ? '#8fd3f5' : '#bfe9b0'); g.addColorStop(0.55, beach ? '#cfeefa' : '#8fd27a'); g.addColorStop(1, beach ? '#f0d9a0' : '#4f9a3e');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  const pad = (x, y, rx) => { ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx / 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = beach ? '#ead39a' : '#7cc463'; ctx.beginPath(); ctx.ellipse(x, y - 4, rx - 8, rx / 4.5 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
+  pad(530, 230, 130); pad(190, 400, 150);
+
+  // the wild creature slides in from the right; it disappears into the ball while you try to catch it
+  const inBall = b.inBall || (b.phase === 'throw' && b.t >= THROW_FLY && (b.caught || b.t < b.breakAt));
+  if (!inBall) {
+    const slide = b.phase === 'appear' ? Math.max(0, 1 - b.t / 25) : 0;
+    const bob = Math.round(Math.sin(t / 300) * 4);
+    const img = b.shiny ? c.shinyImg : c.img;
+    if (img.naturalWidth) ctx.drawImage(img, 450 + slide * 320, 60 + bob, 160, 160);
+    if (b.shiny && b.phase === 'appear' && b.t < 60) for (let i = 0; i < 6; i++) {
+      const a = i / 6 * Math.PI * 2 + b.t / 10, r = 60 + b.t;
+      ctx.fillStyle = '#fff6a0'; ctx.fillRect(530 + Math.cos(a) * r - 4, 140 + Math.sin(a) * r - 4, 8, 8);
+    }
+  }
+  // you, seen from behind, with your partner KLEFKI floating next to you
+  ctx.drawImage(sprite('player', 1, 0), 110, 230, 162, 162);
+  if (state.hasKeys) drawKlefki(40, 250, t, 80);
+
+  // the CATCH BALL: flies in an arc, then wobbles on the ground
+  if (b.phase === 'throw' || b.inBall) {
+    let x = 530, y = 205, rot = 0;
+    if (b.phase === 'throw' && b.t < THROW_FLY) { const k = b.t / THROW_FLY; x = 230 + (530 - 230) * k; y = 300 + (205 - 300) * k - Math.sin(Math.PI * k) * 160; rot = k * 12; }
+    else if (b.phase === 'throw') { const w = (b.t - THROW_FLY) % WOBBLE; rot = w < 16 ? Math.sin(w / 16 * Math.PI * 2) * 0.45 : 0; }
+    drawBall(x, y, rot);
+    if (b.inBall && b.phase === 'end') for (let i = 0; i < 3; i++) { ctx.fillStyle = '#fff6a0'; ctx.fillRect(500 + i * 26, 160 - Math.abs(Math.sin(t / 200 + i)) * 12, 8, 8); }
+  }
+
+  // message box, and the CATCH / RUN choices
+  const x = 12, y = CH - 136, w = CW - 24, h = 124;
+  rr(x, y, w, h, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+  ctx.font = 'bold 21px ' + FONT; ctx.fillStyle = '#23263a'; ctx.textBaseline = 'top';
+  wrap(b.msg, b.phase === 'menu' ? w - 300 : w - 60).forEach((ln, i) => ctx.fillText(ln, x + 28, y + 24 + i * 30));
+  if (b.phase === 'menu') {
+    const mx = x + w - 230;
+    rr(mx, y + 14, 210, h - 28, 8); ctx.fillStyle = '#eef1f8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+    ['CATCH', 'RUN'].forEach((o, i) => { ctx.fillStyle = '#23263a'; ctx.fillText(o, mx + 56, y + 32 + i * 38); });
+    ctx.fillStyle = '#e8473a'; ctx.fillText('►', mx + 26, y + 32 + b.sel * 38);
+  } else if (b.phase !== 'throw' && ((t / 350) | 0) % 2) {
+    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(x + w - 40, y + h - 30); ctx.lineTo(x + w - 24, y + h - 30); ctx.lineTo(x + w - 32, y + h - 20); ctx.fill();
+  }
+  ctx.textBaseline = 'middle';
+}
+
+// the COLLECTION: every creature you caught
+function drawCollection(t) {
+  ctx.fillStyle = 'rgba(12,14,26,.94)'; ctx.fillRect(0, 0, CW, CH);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold 30px ' + FONT; ctx.fillStyle = '#ffd04a'; ctx.fillText('COLLECTION', CW / 2, 40);
+  const n = s => state.caught.filter(c => c.sp === s).length, sh = state.caught.filter(c => c.shiny).length;
+  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8d4ff';
+  ctx.fillText(`KLEFKI: ${n('klefki')}   KABUTO: ${n('kabuto')}   SHINY: ${sh}`, CW / 2, 74);
+  const cols = 8, cell = 80, x0 = (CW - cols * cell) / 2, y0 = 96, maxShown = cols * 4;
+  state.caught.slice(0, maxShown).forEach((c, i) => {
+    const cx = x0 + (i % cols) * cell, cy = y0 + ((i / cols) | 0) * cell;
+    rr(cx + 4, cy + 4, cell - 8, cell - 8, 8); ctx.fillStyle = c.shiny ? 'rgba(255,214,90,.25)' : 'rgba(255,255,255,.08)'; ctx.fill();
+    const img = c.shiny ? CREATURES[c.sp].shinyImg : CREATURES[c.sp].img;
+    if (img.naturalWidth) ctx.drawImage(img, cx + 8, cy + 6, 64, 64);
+    if (c.shiny) { ctx.fillStyle = '#ffd04a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('★', cx + cell - 16, cy + 16); }
+  });
+  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8d4ff';
+  if (!state.caught.length) ctx.fillText('Nothing yet! Walk in the tall bushes on ROUTE 1 and KABUTO BEACH.', CW / 2, CH / 2);
+  if (state.caught.length > maxShown) ctx.fillText(`...and ${state.caught.length - maxShown} more!`, CW / 2, y0 + 4 * cell + 14);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('[C] or [X] close', CW / 2, CH - 24);
+  ctx.textAlign = 'left';
+}
+
 function fmtTime(ms) {
   const s = Math.max(0, Math.ceil(ms / 1000)), h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, sec = s % 60;
   return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
@@ -939,11 +1116,11 @@ const player = { x: 2, y: 3, dir: 0, moving: false, prog: 0, tx: 0, ty: 0, toggl
 //  SAVING  (autosave in the browser: where you are, the story so far and the Mega Evolution timer)
 // ================================================================
 const SAVE_KEY = 'megaMinesSave1';
-const SAVED_FIELDS = ['metProf', 'profOut', 'hasKeys', 'profSawKlefki', 'rockHits', 'klefkite', 'megaUntil', 'objective'];
+const SAVED_FIELDS = ['metProf', 'profOut', 'hasKeys', 'profSawKlefki', 'rockHits', 'klefkite', 'megaUntil', 'objective', 'caught'];
 const hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
 function saveGame() {
   // only save at calm moments: not in the middle of a cutscene, a talk, a door fade or a step
-  if (state.title || state.profRun || state.keysMorph || state.megaAnim || dialog || fade || player.moving) return;
+  if (state.title || state.profRun || state.keysMorph || state.megaAnim || battle || dialog || fade || player.moving) return;
   const keys = maps.lab.objects.find(o => o.type === 'keys' || o.type === 'klefki');
   const data = { map: cur.id, x: player.x, y: player.y, dir: player.dir, keys: keys ? [keys.x, keys.y] : null };
   for (const f of SAVED_FIELDS) data[f] = state[f];
@@ -1078,6 +1255,8 @@ function update() {
     }
     return;
   }
+  if (battle) { stepBattle(); return; }
+  if (state.dexOpen) { if (pressed['c'] || pressed['x'] || pressed['escape'] || actionPressed()) state.dexOpen = false; return; }
   if (dialog) {
     const len = dialog.pages[dialog.i].text.length;
     if (actionPressed()) {
@@ -1109,6 +1288,9 @@ function update() {
       const w = warpAt(cur, player.x, player.y);
       if (w) { startWarp(w); return; }
       player.justArrived = true;
+      if (cur.wild && cur.g[player.y][player.x] === 'G' && Math.random() < ENCOUNTER_CHANCE) {   // rustle rustle...
+        dirStack.length = 0; startEncounter(cur); return;
+      }
     } else return;
   }
 
@@ -1126,6 +1308,7 @@ function update() {
   if (actionPressed()) interact();
   if (pressed['m'] && state.objective) say(MESSAGE);
   if (pressed['k']) startMega();
+  if (pressed['c']) state.dexOpen = true;
 }
 
 // ================================================================
@@ -1149,6 +1332,7 @@ function drawChar(palName, dir, step, sx, sy) {
 function render(t) {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH);
   if (state.title) return drawTitle(t);
+  if (battle) return drawBattle(t);
 
   const m = cur, pp = playerPix();
   const mw = m.w * TS, mh = m.h * TS;
@@ -1205,6 +1389,7 @@ function render(t) {
 
   drawHUD(t);
   if (dialog) drawDialog(t);
+  if (state.dexOpen) drawCollection(t);
   if (fade) { ctx.fillStyle = `rgba(0,0,0,${fade.phase === 'out' ? fade.t : 1 - fade.t})`; ctx.fillRect(0, 0, CW, CH); }
 }
 
@@ -1231,6 +1416,13 @@ function drawHUD(t) {
     ctx.fillStyle = '#ffe28a'; ctx.fillText(txt, CW - w + 1, 30);
     ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.8)';
     ctx.textAlign = 'right'; ctx.fillText('[M] read message', CW - 16, 58); ctx.textAlign = 'left';
+  }
+  if (state.caught.length || cur.wild) {   // how many creatures you caught
+    ctx.font = 'bold 14px ' + FONT;
+    const txt = `[C] COLLECTION: ${state.caught.length}`;
+    const w = ctx.measureText(txt).width + 24;
+    panel(12, CH - 130, w, 30);
+    ctx.fillStyle = '#c8f0ff'; ctx.fillText(txt, 24, CH - 114);
   }
   if (state.klefkite && state.hasKeys) {   // Mega Evolution: time left, or how to start it
     const mega = isMega();
