@@ -593,7 +593,9 @@ const state = {
   klefkite: false,  // you got the MEGA KLEFKITE out of the rock
   megaUntil: 0,     // KLEFKI is MEGA KLEFKI until this time (Date.now() ms)
   megaAnim: null,   // the Mega Evolution flash
-  caught: [],       // wild creatures you caught: { sp: 'klefki' | 'kabuto', shiny: true/false }
+  team: [],         // your creatures (max 6); the first one that can still fight goes into battle
+  box: [],          // caught creatures that did not fit in the team
+  balls: 0,         // CATCH BALLS
   dexOpen: false,   // the COLLECTION screen is open
   objective: '',
   intro: -1,
@@ -683,7 +685,7 @@ const maps = {};
   for (const [x, y] of [[9, 1], [20, 1], [1, 12], [17, 12], [7, 6], [13, 6]]) g[y][x] = 't';
   maps.route1 = {
     id: 'route1', name: 'ROUTE 1', w: W, h: H, g,
-    wild: [['klefki', 70], ['kabuto', 30]],
+    wild: [['klefki', 70], ['kabuto', 30]], levels: [3, 6],
     objects: [
       { type: 'sign', x: 3, y: 6, text: ['ROUTE 1', 'Wild creatures hide in the tall bushes! West: PEBBLE TOWN  East: KABUTO BEACH'] },
     ],
@@ -706,7 +708,7 @@ const maps = {};
   for (const [x, y] of [[11, 1], [2, 2], [18, 5]]) g[y][x] = 'f';
   maps.beach = {
     id: 'beach', name: 'KABUTO BEACH', w: W, h: H, g,
-    wild: [['kabuto', 75], ['klefki', 25]],
+    wild: [['kabuto', 75], ['klefki', 25]], levels: [5, 9],
     objects: [
       { type: 'sign', x: 2, y: 5, text: ['KABUTO BEACH', 'KABUTO love the bushes by the sand. Look closely!'] },
     ],
@@ -735,7 +737,7 @@ const maps = {};
     ],
     npcs: [
       { x: 9, y: 5, dir: 2, pal: 'mom', name: 'MOM',
-        talk: () => state.metProf
+        talk: () => state.team.length ? momHeal() : state.metProf
           ? ["No starter yet? Good things take time, sweetie.", 'Have a pancake while you wait!']
           : ['Good morning, sweetie! A message from Professor Kuusi?', 'The lab is the white building up the path. Go on, hurry!'] },
     ],
@@ -843,54 +845,415 @@ function stepMega() {
     () => { state.objective = 'Explore with MEGA KLEFKI!'; });
 }
 // ================================================================
-//  WILD CREATURES  (they jump out of the tall bushes on ROUTE 1 and KABUTO BEACH: catch them or run)
+//  CREATURES AND BATTLES  (like LEGENDS VEYLORA: your creature fights the wild one; weaken it, then throw a ball)
 // ================================================================
 const loadImg = src => { const i = new Image(); i.src = encodeURI(src); return i; };
-const CREATURES = {
-  klefki: { name: 'KLEFKI', img: loadImg('klefki.png'), shinyImg: loadImg('kiiltävä klefki.png'), catchRate: 0.5 },
-  kabuto: { name: 'KABUTO', img: loadImg('kabuto.png'), shinyImg: loadImg('kabuto kiiltävä.png'), catchRate: 0.55 },
+const SPECIES = {
+  klefki: { name: 'KLEFKI', base: { hp: 57, atk: 80, def: 91, spa: 80, spd: 87, spe: 75 }, xpYield: 60, catchRate: 0.45,
+    learn: [[1, 'tackle'], [1, 'fairywind'], [8, 'metalclaw'], [13, 'drainkiss'], [19, 'flashcannon']],
+    img: loadImg('klefki.png'), shinyImg: loadImg('kiiltävä klefki.png'),
+    megaImg: loadImg('mega klefki.png'), shinyMegaImg: loadImg('kiiltävä mega klefki.png') },
+  kabuto: { name: 'KABUTO', base: { hp: 30, atk: 80, def: 90, spa: 55, spd: 45, spe: 55 }, xpYield: 55, catchRate: 0.5,
+    learn: [[1, 'scratch'], [1, 'absorb'], [6, 'mudshot'], [10, 'aquajet']], evolveAt: 14, evolveTo: 'kabutops',
+    img: loadImg('kabuto.png'), shinyImg: loadImg('kabuto kiiltävä.png') },
+  kabutops: { name: 'KABUTOPS', base: { hp: 60, atk: 115, def: 105, spa: 65, spd: 70, spe: 80 }, xpYield: 140, catchRate: 0.25,
+    learn: [[1, 'scratch'], [1, 'absorb'], [1, 'mudshot'], [1, 'aquajet'], [14, 'slash'], [20, 'razorshell']],
+    img: loadImg('kabutops.png'), shinyImg: loadImg('kiiltävä kabutops.png') },
 };
+// anim: 'hit' = the attacker lunges at the foe, 'shot' = glowing orbs fly over, 'claw' = slashes on the foe
+const MOVES = {
+  tackle:      { name: 'TACKLE',       power: 40, acc: 95,  pp: 35, special: false, anim: 'hit',  col: '#ffffff' },
+  scratch:     { name: 'SCRATCH',      power: 40, acc: 100, pp: 35, special: false, anim: 'claw', col: '#ffffff' },
+  fairywind:   { name: 'FAIRY WIND',   power: 40, acc: 100, pp: 30, special: true,  anim: 'shot', col: '#ff9ae4' },
+  metalclaw:   { name: 'METAL CLAW',   power: 50, acc: 95,  pp: 35, special: false, anim: 'claw', col: '#c8d4e8' },
+  drainkiss:   { name: 'DRAINING KISS', power: 50, acc: 100, pp: 10, special: true, anim: 'shot', col: '#ff6ac8', drain: 0.75 },
+  flashcannon: { name: 'FLASH CANNON', power: 80, acc: 100, pp: 10, special: true,  anim: 'shot', col: '#e8f4ff' },
+  absorb:      { name: 'ABSORB',       power: 20, acc: 100, pp: 25, special: true,  anim: 'shot', col: '#8ee06a', drain: 0.5 },
+  mudshot:     { name: 'MUD SHOT',     power: 55, acc: 95,  pp: 15, special: true,  anim: 'shot', col: '#9a6a3a', slow: true },
+  aquajet:     { name: 'AQUA JET',     power: 40, acc: 100, pp: 20, special: false, anim: 'hit',  col: '#6ac8ff', priority: 1 },
+  slash:       { name: 'SLASH',        power: 70, acc: 100, pp: 20, special: false, anim: 'claw', col: '#ffffff', highCrit: true },
+  razorshell:  { name: 'RAZOR SHELL',  power: 75, acc: 95,  pp: 10, special: false, anim: 'claw', col: '#6ac8ff' },
+};
+const STRUGGLE = { name: 'STRUGGLE', power: 35, acc: 100, pp: 0, special: false, anim: 'hit', col: '#ffffff' };
 const ENCOUNTER_CHANCE = 0.12;   // per step in tall bushes
 const SHINY_CHANCE = 1 / 50;
-const THROW_FLY = 30, WOBBLE = 30, CATCH_AT = THROW_FLY + WOBBLE * 3 + 10;
+const TEAM_MAX = 6;
+const xpFor = l => l * l * l;
+
+function calcStats(m) {
+  const L = m.level, b = SPECIES[m.sp].base;
+  m.maxHp = Math.floor(2 * b.hp * L / 100) + L + 10;
+  for (const s of ['atk', 'def', 'spa', 'spd', 'spe']) m[s] = Math.floor(2 * b[s] * L / 100) + 5;
+}
+function makeMon(sp, level, extra = {}) {
+  const moves = SPECIES[sp].learn.filter(([l]) => l <= level).slice(-4).map(([, id]) => ({ id, left: MOVES[id].pp }));
+  const m = { sp, level, xp: xpFor(level), moves, shiny: false, ...extra };
+  calcStats(m); m.hp = m.maxHp;
+  return m;
+}
+// the partner KLEFKI is MEGA KLEFKI while the Mega Evolution lasts: stronger, and with the mega picture
+const isMegaMon = m => !!m.partner && isMega();
+const monName = m => (isMegaMon(m) ? 'MEGA ' : '') + SPECIES[m.sp].name;
+const stat = (m, s) => Math.floor(m[s] * (isMegaMon(m) && s !== 'spe' ? 1.4 : 1) * (s === 'spe' && m.slowed ? 2 / 3 : 1));
+function monImg(m) {
+  const sp = SPECIES[m.sp];
+  if (isMegaMon(m)) return m.shiny ? sp.shinyMegaImg : sp.megaImg;
+  return m.shiny ? sp.shinyImg : sp.img;
+}
+const hpColor = f => f > 0.5 ? '#48c050' : f > 0.2 ? '#e8b830' : '#e04838';
+const allMons = () => [...state.team, ...state.box];
+function healTeam() { for (const m of state.team) { m.hp = m.maxHp; m.moves.forEach(mv => { mv.left = MOVES[mv.id].pp; }); } }
+function addCaught(m) {
+  if (state.team.length < TEAM_MAX) { state.team.push(m); return true; }
+  m.hp = m.maxHp; state.box.push(m); return false;
+}
+
+// ---- the battle runs as a little script (a generator): one step per frame ----
 let battle = null;
+function* wait(n) { for (let i = 0; i < n; i++) yield; }
+function* tween(n, fn) { for (let i = 1; i <= n; i++) { fn(i / n); yield; } }
+// show a message; auto = frames to wait instead of waiting for Z
+function* bsay(text, auto) {
+  const b = battle; b.text = text; b.shown = 0; b.arrow = false;
+  yield;
+  while (b.shown < text.length) { b.shown = actionPressed() ? text.length : b.shown + 1.5; yield; }
+  if (auto) { yield* wait(auto); return; }
+  b.arrow = true; yield;
+  while (!actionPressed()) yield;
+  b.arrow = false; b.text = '';
+}
+const upPressed = () => pressed['arrowup'] || pressed['w'];
+const downPressed = () => pressed['arrowdown'] || pressed['s'];
+const backPressed = () => pressed['x'] || pressed['escape'];
+
+const FOE_AT = { x: 500, y: 200 }, ME_AT = { x: 180, y: 386 };   // where the creatures stand (bottom middle)
+const newVis = () => ({ dx: 0, dy: 0, show: true, scale: 1, white: 0, sink: 0, hp: 0 });
 
 function startEncounter(m) {
   const total = m.wild.reduce((s, [, w]) => s + w, 0);
   let r = Math.random() * total, sp = m.wild[0][0];
   for (const [s, w] of m.wild) if ((r -= w) < 0) { sp = s; break; }
-  const shiny = Math.random() < SHINY_CHANCE;
-  battle = { sp, shiny, sel: 0, t: 0, phase: 'appear', msg: `A wild ${shiny ? 'SHINY ' : ''}${CREATURES[sp].name} jumped out of the bushes!` };
-}
-function battleSay(phase, msg) { Object.assign(battle, { phase, msg, t: 0 }); }
-function stepBattle() {
-  const b = battle, c = CREATURES[b.sp], cname = (b.shiny ? 'SHINY ' : '') + c.name;
-  b.t++;
-  if (b.phase === 'appear') { if (b.t > 30 && actionPressed()) battleSay('menu', 'What will you do?'); return; }
-  if (b.phase === 'menu') {
-    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].some(k => pressed[k])) b.sel ^= 1;
-    if (pressed['x'] || pressed['escape']) return battleSay('end', 'Got away safely!');
-    if (!actionPressed()) return;
-    if (b.sel === 1) return battleSay('end', 'Got away safely!');
-    b.caught = Math.random() < c.catchRate;
-    b.breakAt = THROW_FLY + WOBBLE * (1 + ((Math.random() * 3) | 0));   // it breaks free after 1-3 wobbles
-    return battleSay('throw', 'You threw a CATCH BALL!');
-  }
-  if (b.phase === 'throw') {
-    if (!b.caught && b.t >= b.breakAt) {
-      if (Math.random() < 0.3) return battleSay('end', `Oh no! The wild ${cname} broke free and ran away!`);
-      return battleSay('escaped', `Oh no! ${cname} broke free!`);
-    }
-    if (b.caught && b.t >= CATCH_AT) {
-      state.caught.push({ sp: b.sp, shiny: b.shiny }); b.inBall = true;
-      return battleSay('end', `Gotcha! ${cname} was caught! Press [C] to see your COLLECTION.`);
-    }
-    return;
-  }
-  if (b.phase === 'escaped') { if (b.t > 10 && actionPressed()) battleSay('menu', 'What will you do?'); return; }
-  if (b.phase === 'end' && b.t > 10 && actionPressed()) battle = null;
+  const [lo, hi] = m.levels;
+  const foe = makeMon(sp, lo + Math.floor(Math.random() * (hi - lo + 1)));
+  foe.shiny = Math.random() < SHINY_CHANCE;
+  const me = state.team.find(x => x.hp > 0);
+  battle = { foe, me, foeV: newVis(), meV: newVis(), t: 0, text: '', shown: 0, arrow: false, menu: null,
+    trainerX: ME_AT.x - 90, ball: null, parts: [], flash: 0, shake: 0, showFoe: false, showMe: false,
+    runs: 0, lastMain: 0, lastMove: 0, bg: m === maps.beach ? 'beach' : 'meadow', xpShown: me.xp };
+  battle.foeV.hp = foe.hp; battle.meV.hp = me.hp;
+  for (const x of state.team) x.slowed = false;
+  battle.gen = battleMain();
 }
 
+function stepBattle() {
+  const b = battle;
+  b.t++;
+  if (b.flash > 0) b.flash--;
+  if (b.shake > 0) b.shake--;
+  for (const p of b.parts) { p.x += p.vx; p.y += p.vy; p.vy += p.g || 0; p.life--; }
+  b.parts = b.parts.filter(p => p.life > 0);
+  if (b.gen.next().done) {
+    const res = b.result; battle = null;
+    if (res === 'lose') blackOut();
+  }
+}
+
+function sparkle(x, y, n, cols, speed = 3) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = speed * (0.4 + Math.random());
+    battle.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 18 + (Math.random() * 14 | 0), c: cols[i % cols.length], size: 4 + (Math.random() * 5 | 0) });
+  }
+}
+
+function* battleMain() {
+  const b = battle;
+  // the wild creature slides in, you stand on your side
+  b.foeV.dx = -620; b.meV.show = false;
+  yield* tween(40, k => { b.foeV.dx = Math.round(-620 * (1 - k)); });
+  b.showFoe = true;
+  if (b.foe.shiny) { b.flash = 3; for (let i = 0; i < 4; i++) { sparkle(FOE_AT.x, FOE_AT.y - 70, 10, ['#fff6a0', '#ffe14a', '#ffffff']); yield* wait(8); } }
+  yield* bsay(`A wild ${monName(b.foe)} jumped out of the bushes!`);
+  if (b.foe.shiny) yield* bsay(`Wow! It is a SHINY ${monName(b.foe)}!`);
+  yield* tween(16, k => { b.trainerX = ME_AT.x - 90 - 260 * k; });
+  yield* sendOut();
+
+  while (true) {
+    const me = b.me, foe = b.foe;
+    const choice = yield* chooseMain();
+    let myMove = null;
+    if (choice === 1) {   // BALL
+      if (state.balls <= 0) { yield* bsay('You have no CATCH BALLS left! MOM at home gives you more.'); continue; }
+      if (yield* throwBall()) { b.result = 'catch'; return; }
+    } else if (choice === 2) {   // SWITCH
+      if (!(yield* switchMon())) continue;
+    } else if (choice === 3) {   // RUN
+      b.runs++;
+      if (Math.random() < 0.5 + 0.25 * b.runs) { yield* bsay('You got away safely!'); b.result = 'run'; return; }
+      yield* bsay('You could not get away!');
+    } else if (me.moves.every(m => m.left <= 0)) {
+      yield* bsay(`${monName(me)} has no strength left!`);
+      myMove = STRUGGLE;
+    } else {
+      myMove = yield* chooseMove();
+      if (!myMove) continue;
+    }
+    const usable = foe.moves.filter(m => m.left > 0);
+    const foeMove = usable.length ? usable[Math.floor(Math.random() * usable.length)] : { id: null, left: 1 };
+    const fm = foeMove.id ? foeMove : null;
+    const turns = [];
+    const cur_me = b.me;
+    if (myMove) {
+      const pm = (MOVES[myMove.id] || myMove).priority || 0, pf = fm ? MOVES[fm.id].priority || 0 : 0;
+      const meFirst = pm !== pf ? pm > pf : stat(cur_me, 'spe') > stat(foe, 'spe') || (stat(cur_me, 'spe') === stat(foe, 'spe') && Math.random() < 0.5);
+      if (meFirst) turns.push([cur_me, foe, myMove], [foe, cur_me, fm]); else turns.push([foe, cur_me, fm], [cur_me, foe, myMove]);
+    } else turns.push([foe, cur_me, fm]);
+    for (const [a, d, mv] of turns) {
+      yield* useMove(a, d, mv);
+      if (foe.hp <= 0) { yield* win(); return; }
+      if (b.me.hp <= 0) {
+        if (!(yield* myFainted())) { b.result = 'lose'; return; }
+        break;
+      }
+    }
+  }
+}
+
+function* sendOut() {
+  const b = battle, v = b.meV;
+  yield* bsay(`Go, ${monName(b.me)}!`, 8);
+  Object.assign(v, newVis(), { scale: 0.1, hp: b.me.hp });
+  b.xpShown = b.me.xp;
+  sparkle(ME_AT.x, ME_AT.y - 80, 14, ['#ffffff', '#c8f0ff']);
+  yield* tween(14, k => { v.scale = 0.1 + 0.9 * k; });
+  if (b.me.shiny) { sparkle(ME_AT.x, ME_AT.y - 90, 16, ['#fff6a0', '#ffe14a', '#ffffff']); yield* wait(14); }
+  b.showMe = true;
+  yield* wait(8);
+  b.text = '';
+}
+
+function* chooseMain() {
+  const b = battle;
+  b.menu = { type: 'main', i: b.lastMain }; b.text = `What will ${monName(b.me)} do?`; b.shown = 999;
+  while (true) {
+    yield;
+    if (upPressed()) b.menu.i = (b.menu.i + 3) % 4;
+    if (downPressed()) b.menu.i = (b.menu.i + 1) % 4;
+    if (actionPressed()) { b.lastMain = b.menu.i; b.menu = null; b.text = ''; return b.lastMain; }
+  }
+}
+function* chooseMove() {
+  const b = battle, moves = b.me.moves;
+  b.menu = { type: 'moves', i: Math.min(b.lastMove, moves.length - 1) };
+  while (true) {
+    yield;
+    if (upPressed()) b.menu.i = (b.menu.i + moves.length - 1) % moves.length;
+    if (downPressed()) b.menu.i = (b.menu.i + 1) % moves.length;
+    if (backPressed()) { b.menu = null; return null; }
+    if (actionPressed()) {
+      const m = moves[b.menu.i]; b.lastMove = b.menu.i; b.menu = null;
+      if (m.left > 0) return m;
+      yield* bsay('That move has no PP left!');
+      b.menu = { type: 'moves', i: b.lastMove };
+    }
+  }
+}
+function* switchMon() {
+  const b = battle, team = state.team;
+  if (!team.some(m => m !== b.me && m.hp > 0)) { yield* bsay('There is no one else in your team who can fight!'); return false; }
+  b.menu = { type: 'team', i: 0 }; b.text = 'Who will you send out?'; b.shown = 999;
+  while (true) {
+    yield;
+    if (upPressed()) b.menu.i = (b.menu.i + team.length - 1) % team.length;
+    if (downPressed()) b.menu.i = (b.menu.i + 1) % team.length;
+    if (backPressed()) { b.menu = null; b.text = ''; return false; }
+    if (!actionPressed()) continue;
+    const m = team[b.menu.i];
+    b.menu = null;
+    if (m === b.me) yield* bsay(`${monName(m)} is already fighting!`);
+    else if (m.hp <= 0) yield* bsay(`${monName(m)} has fainted and cannot fight.`);
+    else {
+      yield* bsay(`Come back, ${monName(b.me)}!`, 6);
+      b.me.slowed = false;
+      yield* tween(12, k => { b.meV.scale = 1 - 0.9 * k; });
+      b.meV.show = false; b.showMe = false;
+      b.me = m; m.slowed = false;
+      yield* sendOut();
+      return true;
+    }
+    b.menu = { type: 'team', i: team.indexOf(m) }; b.text = 'Who will you send out?'; b.shown = 999;
+  }
+}
+
+function calcDamage(att, def, mv) {
+  const A = mv.special ? stat(att, 'spa') : stat(att, 'atk'), D = mv.special ? stat(def, 'spd') : stat(def, 'def');
+  let dmg = Math.floor(Math.floor(Math.floor(2 * att.level / 5 + 2) * mv.power * A / D) / 50) + 2;
+  const crit = Math.random() < (mv.highCrit ? 1 / 8 : 1 / 16);
+  if (crit) dmg = Math.floor(dmg * 1.5);
+  return { dmg: Math.max(1, Math.floor(dmg * (0.85 + Math.random() * 0.15))), crit };
+}
+function* drainHp(v, m) {
+  const from = v.hp, to = m.hp;
+  yield* tween(Math.max(8, Math.min(36, Math.abs(from - to) * 2)), k => { v.hp = from + (to - from) * k; });
+}
+function* useMove(att, def, slot) {
+  const b = battle, mine = att === b.me;
+  const mv = slot === STRUGGLE ? STRUGGLE : slot ? MOVES[slot.id] : STRUGGLE;
+  if (slot && slot !== STRUGGLE) slot.left--;
+  const av = mine ? b.meV : b.foeV, dv = mine ? b.foeV : b.meV;
+  const who = mine ? monName(att) : `The wild ${monName(att)}`;
+  yield* bsay(`${who} used ${mv.name}!`, 10);
+  if (Math.random() * 100 >= mv.acc) { yield* bsay(`${who}'s attack missed!`); return; }
+  yield* animMove(mv, mine, av, dv);
+  const { dmg, crit } = calcDamage(att, def, mv);
+  def.hp = Math.max(0, def.hp - dmg);
+  b.shake = 10;
+  for (let i = 0; i < 4; i++) { dv.white = i % 2 ? 0 : 1; yield* wait(4); }
+  dv.white = 0;
+  yield* drainHp(dv, def);
+  if (crit) yield* bsay('A critical hit!');
+  if (mv.drain && att.hp > 0 && att.hp < att.maxHp) {
+    att.hp = Math.min(att.maxHp, att.hp + Math.max(1, Math.floor(dmg * mv.drain)));
+    yield* drainHp(av, att);
+    yield* bsay(`${who} drained energy!`);
+  }
+  if (mv.slow && def.hp > 0 && !def.slowed) { def.slowed = true; yield* bsay(`${mine ? 'The wild ' + monName(def) : monName(def)} got slower!`); }
+  if (mv === STRUGGLE) { att.hp = Math.max(0, att.hp - Math.max(1, Math.floor(att.maxHp / 4))); yield* drainHp(av, att); }
+}
+// where a creature's middle is on screen
+const midOf = mine => mine ? { x: ME_AT.x, y: ME_AT.y - 90 } : { x: FOE_AT.x, y: FOE_AT.y - 75 };
+function* animMove(mv, mine, av, dv) {
+  const b = battle, from = midOf(mine), to = midOf(!mine), dirX = mine ? 1 : -1;
+  if (mv.anim === 'hit') {          // lunge forward and back
+    yield* tween(8, k => { av.dx = dirX * 60 * k; av.dy = -dirX * 30 * k; });
+    sparkle(to.x, to.y, 12, [mv.col, '#ffffff']);
+    yield* tween(8, k => { av.dx = dirX * 60 * (1 - k); av.dy = -dirX * 30 * (1 - k); });
+  } else if (mv.anim === 'shot') {  // glowing orbs fly over
+    for (let i = 0; i < 6; i++) {
+      b.parts.push({ x: from.x, y: from.y, vx: (to.x - from.x) / 20, vy: (to.y - from.y) / 20 + (i % 2 ? 1 : -1), life: 20, c: i % 2 ? '#ffffff' : mv.col, size: 12 });
+      yield* wait(3);
+    }
+    yield* wait(16);
+    sparkle(to.x, to.y, 16, [mv.col, '#ffffff'], 4);
+  } else {                          // three claw slashes
+    for (let s = 0; s < 3; s++) {
+      for (let i = 0; i < 10; i++) b.parts.push({ x: to.x - 40 + s * 26 + i * 4, y: to.y - 40 + i * 8, vx: 0, vy: 0, life: 14, c: mv.col, size: 6 });
+      yield* wait(5);
+    }
+    yield* wait(6);
+  }
+}
+
+function* throwBall() {
+  const b = battle, foe = b.foe, fv = b.foeV;
+  state.balls--;
+  yield* bsay('You threw a CATCH BALL!', 4);
+  const sx = 140, sy = 330, tx = FOE_AT.x, ty = FOE_AT.y - 80;
+  b.ball = { x: sx, y: sy, rot: 0 };
+  yield* tween(26, k => { b.ball.x = sx + (tx - sx) * k; b.ball.y = sy + (ty - sy) * k - Math.sin(k * Math.PI) * 130; b.ball.rot = k * 12; });
+  b.flash = 3; sparkle(tx, ty, 16, ['#ffffff', '#ffe0e0']);
+  yield* tween(10, k => { fv.scale = 1 - k; });
+  fv.show = false; fv.scale = 1;
+  yield* tween(10, k => { b.ball.y = ty + (FOE_AT.y - 18 - ty) * k * k; b.ball.rot = 0; });
+  yield* wait(16);
+  // the weaker the wild creature is, the easier it is to catch (same as in LEGENDS VEYLORA)
+  const p = SPECIES[foe.sp].catchRate * (1 - (2 / 3) * foe.hp / foe.maxHp);
+  const caught = Math.random() < p, wobbles = caught ? 3 : Math.floor(Math.random() * 3);
+  for (let i = 0; i < wobbles; i++) {
+    yield* tween(16, k => { b.ball.rot = Math.sin(k * Math.PI * 2) * 0.45; });
+    b.ball.rot = 0; yield* wait(18);
+  }
+  if (caught) {
+    sparkle(b.ball.x, b.ball.y - 10, 20, ['#fff6a0', '#ffe14a', '#ffffff']);
+    yield* wait(14);
+    b.showFoe = false;
+    yield* bsay(`Gotcha! The wild ${monName(foe)} was caught!`);
+    b.ball = null;
+    const m = { ...foe, moves: foe.moves.map(x => ({ ...x })), slowed: false };
+    if (addCaught(m)) yield* bsay(`${monName(m)} joined your team! (${state.team.length}/${TEAM_MAX})`);
+    else yield* bsay(`Your team is full, so ${monName(m)} was sent to your BOX. Press [C] to see it.`);
+    return true;
+  }
+  b.ball = null; sparkle(tx, FOE_AT.y - 40, 14, ['#ffffff']);
+  fv.show = true; fv.scale = 0.1;
+  yield* tween(10, k => { fv.scale = 0.1 + 0.9 * k; });
+  yield* bsay(['Oh no! It broke out of the ball!', 'Almost! It got free!', 'Argh! So close!'][wobbles]);
+  return false;
+}
+
+function* faint(v) { yield* tween(18, k => { v.sink = k; }); v.show = false; v.sink = 0; }
+function* myFainted() {
+  const b = battle;
+  yield* faint(b.meV); b.showMe = false;
+  yield* bsay(`${monName(b.me)} fainted!`);
+  const next = state.team.find(m => m.hp > 0);
+  if (!next) { yield* bsay('You have no creatures left who can fight...'); yield* bsay('You hurried home to MOM...'); return false; }
+  b.me = next; next.slowed = false;
+  yield* sendOut();
+  return true;
+}
+function* win() {
+  const b = battle, me = b.me;
+  yield* faint(b.foeV); b.showFoe = false;
+  yield* bsay(`The wild ${monName(b.foe)} fainted!`);
+  let left = Math.floor(SPECIES[b.foe.sp].xpYield * b.foe.level / 7);
+  yield* bsay(`${monName(me)} gained ${left} XP!`, 6);
+  while (left > 0) {
+    const next = xpFor(me.level + 1), step = Math.min(left, next - me.xp), from = me.xp;
+    yield* tween(Math.max(10, Math.min(36, step)), k => { b.xpShown = from + step * k; });
+    me.xp += step; left -= step; b.xpShown = me.xp;
+    if (me.xp >= next) {
+      const oldMax = me.maxHp;
+      me.level++; calcStats(me); me.hp += me.maxHp - oldMax; b.meV.hp = me.hp;
+      b.flash = 4;
+      yield* bsay(`${monName(me)} grew to level ${me.level}!`);
+      for (const [l, id] of SPECIES[me.sp].learn) if (l === me.level && !me.moves.some(x => x.id === id)) yield* learnMove(me, id);
+    }
+  }
+  const sp = SPECIES[me.sp];
+  if (sp.evolveTo && me.level >= sp.evolveAt) yield* evolve(me);
+  b.result = 'win';
+}
+function* learnMove(m, id) {
+  if (m.moves.length >= 4) {
+    const old = m.moves.shift();
+    yield* bsay(`${monName(m)} forgot ${MOVES[old.id].name}...`);
+  }
+  m.moves.push({ id, left: MOVES[id].pp });
+  yield* bsay(`...and learned ${MOVES[id].name}!`);
+}
+function* evolve(m) {
+  const b = battle, v = b.meV, oldName = monName(m);
+  yield* bsay(`What? ${oldName} is evolving!`);
+  for (let i = 0; i < 24; i++) { v.white = 1; v.scale = 1 + (i % 2 ? 0.15 : -0.1); yield* wait(Math.max(2, 10 - (i / 3 | 0))); }
+  const to = SPECIES[m.sp].evolveTo;
+  m.sp = to; calcStats(m); m.hp = m.maxHp;
+  for (const [l, id] of SPECIES[to].learn) if (l < m.level && !m.moves.some(x => x.id === id) && m.moves.length < 4) m.moves.push({ id, left: MOVES[id].pp });
+  b.flash = 10; v.white = 0; v.scale = 1; v.hp = m.hp;
+  sparkle(ME_AT.x, ME_AT.y - 90, 24, ['#ffffff', '#fff6a0', '#c8f0ff'], 5);
+  yield* bsay(`Congratulations! ${oldName} evolved into ${SPECIES[to].name}!`);
+  for (const [l, id] of SPECIES[to].learn) if (l === m.level && !m.moves.some(x => x.id === id)) yield* learnMove(m, id);
+}
+// MOM heals your team and tops your CATCH BALLS up to 10
+function momHeal() {
+  healTeam();
+  const lines = ['Welcome home, sweetie! Let me take care of your creatures...', '*Your team is fully healed!*'];
+  if (state.balls < 10) { lines.push(`And here, take some CATCH BALLS! (You got ${10 - state.balls}.)`); state.balls = 10; }
+  lines.push('Be careful out there!');
+  return lines;
+}
+// every creature fainted: you wake up at home, MOM heals your team
+function blackOut() {
+  healTeam();
+  cur = maps.house; Object.assign(player, { x: 8, y: 5, dir: 3, moving: false, prog: 0 });
+  fade = { phase: 'in', t: 0 }; state.banner = { text: cur.name, t: 0 };
+  say({ name: 'MOM', text: 'Oh sweetie, you look exhausted! There, your creatures are all rested now. Be careful out there!' });
+}
+
+// ---- drawing ----
+const BATTLE_BG = {
+  meadow: { sky: '#cdeebd', far: '#9fd88a', ground: '#8fd27a', speck: '#6fb85c', plat: '#7cc463', platDark: '#5ea64a' },
+  beach:  { sky: '#bfe6fa', far: '#7fc8ee', ground: '#f0d9a0', speck: '#dcc084', plat: '#ead39a', platDark: '#c9ae70' },
+};
 function drawBall(x, y, rot) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
   ctx.fillStyle = '#1b1b26'; ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
@@ -901,75 +1264,143 @@ function drawBall(x, y, rot) {
   ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-function drawBattle(t) {
-  const b = battle, c = CREATURES[b.sp], beach = cur === maps.beach;
-  const g = ctx.createLinearGradient(0, 0, 0, CH);
-  g.addColorStop(0, beach ? '#8fd3f5' : '#bfe9b0'); g.addColorStop(0.55, beach ? '#cfeefa' : '#8fd27a'); g.addColorStop(1, beach ? '#f0d9a0' : '#4f9a3e');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
-  const pad = (x, y, rx) => { ctx.fillStyle = 'rgba(0,0,0,.16)'; ctx.beginPath(); ctx.ellipse(x, y, rx, rx / 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = beach ? '#ead39a' : '#7cc463'; ctx.beginPath(); ctx.ellipse(x, y - 4, rx - 8, rx / 4.5 - 4, 0, 0, Math.PI * 2); ctx.fill(); };
-  pad(530, 230, 130); pad(190, 400, 150);
-
-  // the wild creature slides in from the right; it disappears into the ball while you try to catch it
-  const inBall = b.inBall || (b.phase === 'throw' && b.t >= THROW_FLY && (b.caught || b.t < b.breakAt));
-  if (!inBall) {
-    const slide = b.phase === 'appear' ? Math.max(0, 1 - b.t / 25) : 0;
-    const bob = Math.round(Math.sin(t / 300) * 4);
-    const img = b.shiny ? c.shinyImg : c.img;
-    if (img.naturalWidth) ctx.drawImage(img, 450 + slide * 320, 60 + bob, 160, 160);
-    if (b.shiny && b.phase === 'appear' && b.t < 60) for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2 + b.t / 10, r = 60 + b.t;
-      ctx.fillStyle = '#fff6a0'; ctx.fillRect(530 + Math.cos(a) * r - 4, 140 + Math.sin(a) * r - 4, 8, 8);
-    }
-  }
-  // you, seen from behind, with your partner KLEFKI floating next to you
-  ctx.drawImage(sprite('player', 1, 0), 110, 230, 162, 162);
-  if (state.hasKeys) drawKlefki(40, 250, t, 80);
-
-  // the CATCH BALL: flies in an arc, then wobbles on the ground
-  if (b.phase === 'throw' || b.inBall) {
-    let x = 530, y = 205, rot = 0;
-    if (b.phase === 'throw' && b.t < THROW_FLY) { const k = b.t / THROW_FLY; x = 230 + (530 - 230) * k; y = 300 + (205 - 300) * k - Math.sin(Math.PI * k) * 160; rot = k * 12; }
-    else if (b.phase === 'throw') { const w = (b.t - THROW_FLY) % WOBBLE; rot = w < 16 ? Math.sin(w / 16 * Math.PI * 2) * 0.45 : 0; }
-    drawBall(x, y, rot);
-    if (b.inBall && b.phase === 'end') for (let i = 0; i < 3; i++) { ctx.fillStyle = '#fff6a0'; ctx.fillRect(500 + i * 26, 160 - Math.abs(Math.sin(t / 200 + i)) * 12, 8, 8); }
-  }
-
-  // message box, and the CATCH / RUN choices
-  const x = 12, y = CH - 136, w = CW - 24, h = 124;
-  rr(x, y, w, h, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
-  ctx.font = 'bold 21px ' + FONT; ctx.fillStyle = '#23263a'; ctx.textBaseline = 'top';
-  wrap(b.msg, b.phase === 'menu' ? w - 300 : w - 60).forEach((ln, i) => ctx.fillText(ln, x + 28, y + 24 + i * 30));
-  if (b.phase === 'menu') {
-    const mx = x + w - 230;
-    rr(mx, y + 14, 210, h - 28, 8); ctx.fillStyle = '#eef1f8'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
-    ['CATCH', 'RUN'].forEach((o, i) => { ctx.fillStyle = '#23263a'; ctx.fillText(o, mx + 56, y + 32 + i * 38); });
-    ctx.fillStyle = '#e8473a'; ctx.fillText('►', mx + 26, y + 32 + b.sel * 38);
-  } else if (b.phase !== 'throw' && ((t / 350) | 0) % 2) {
-    ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(x + w - 40, y + h - 30); ctx.lineTo(x + w - 24, y + h - 30); ctx.lineTo(x + w - 32, y + h - 20); ctx.fill();
+const whiteCache = new Map();
+function whiteOf(img) {   // a white silhouette of a picture (for the hit blink and evolving)
+  if (!whiteCache.has(img)) whiteCache.set(img, mk(img.naturalWidth, img.naturalHeight, c => {
+    c.drawImage(img, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#fff'; c.fillRect(0, 0, img.naturalWidth, img.naturalHeight);
+  }));
+  return whiteCache.get(img);
+}
+function drawMon(m, v, at, size, back, t) {
+  if (!v.show) return;
+  const img = monImg(m);
+  if (!img.naturalWidth) return;
+  const s = Math.round(size * v.scale * (isMegaMon(m) ? 1.15 : 1));
+  const bob = v.scale === 1 && !v.sink && ((t / 500 + (back ? 0.5 : 0)) | 0) % 2 ? 3 : 0;
+  const x = Math.round(at.x - s / 2 + v.dx), y = Math.round(at.y - s + bob + v.dy + v.sink * s);
+  ctx.save();
+  if (v.sink) { ctx.beginPath(); ctx.rect(at.x - size, 0, size * 2, at.y + 4); ctx.clip(); }
+  if (isMegaMon(m)) { ctx.fillStyle = `hsla(${(t / 8) % 360}, 90%, 70%, .25)`; ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.55, 0, Math.PI * 2); ctx.fill(); }
+  if (back) { ctx.translate(x + s, y); ctx.scale(-1, 1); ctx.drawImage(v.white ? whiteOf(img) : img, 0, 0, s, s); }
+  else ctx.drawImage(v.white ? whiteOf(img) : img, x, y, s, s);
+  ctx.restore();
+}
+function infoBox(x, y, w, m, v, mine) {
+  const h = mine ? 100 : 70;
+  rr(x, y, w, h, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+  ctx.textBaseline = 'top'; ctx.font = 'bold 20px ' + FONT; ctx.fillStyle = '#23263a';
+  const name = monName(m);
+  ctx.fillText(name, x + 16, y + 12);
+  if (m.shiny) { ctx.fillStyle = '#e8b830'; ctx.fillText('★', x + 22 + ctx.measureText(name).width, y + 12); }
+  ctx.fillStyle = '#23263a'; ctx.textAlign = 'right'; ctx.fillText('LV' + m.level, x + w - 14, y + 12); ctx.textAlign = 'left';
+  const bar = (bx, by, bw, f, col) => { ctx.fillStyle = '#3a3f52'; ctx.fillRect(bx - 2, by - 2, bw + 4, 12); ctx.fillStyle = '#e4e7ee'; ctx.fillRect(bx, by, bw, 8); ctx.fillStyle = col; ctx.fillRect(bx, by, Math.round(bw * Math.max(0, Math.min(1, f))), 8); };
+  ctx.font = 'bold 15px ' + FONT; ctx.fillStyle = '#c07020'; ctx.fillText('HP', x + 16, y + 42);
+  const f = v.hp / m.maxHp;
+  bar(x + 50, y + 45, w - 70, f, hpColor(f));
+  if (mine) {
+    ctx.fillStyle = '#23263a'; ctx.textAlign = 'right'; ctx.fillText(`${Math.ceil(v.hp)}/${m.maxHp}`, x + w - 16, y + 58); ctx.textAlign = 'left';
+    ctx.fillStyle = '#3878c8'; ctx.fillText('XP', x + 16, y + 76);
+    const lo = xpFor(m.level), hi = xpFor(m.level + 1);
+    bar(x + 50, y + 79, w - 70, (battle.xpShown - lo) / (hi - lo), '#48a0f0');
   }
   ctx.textBaseline = 'middle';
 }
+function drawBattle(t) {
+  const b = battle, c = BATTLE_BG[b.bg];
+  ctx.save();
+  if (b.shake > 0) ctx.translate((Math.random() * 6 - 3) | 0, (Math.random() * 4 - 2) | 0);
+  ctx.fillStyle = c.sky; ctx.fillRect(-6, -6, CW + 12, 250);
+  ctx.fillStyle = c.far;
+  for (let i = 0; i < 16; i++) { ctx.beginPath(); ctx.ellipse(i * 50, 150 + (i % 3) * 8, 38, 34, 0, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = c.ground; ctx.fillRect(-6, 170, CW + 12, CH);
+  ctx.fillStyle = c.speck;
+  for (let i = 0; i < 50; i++) ctx.fillRect((i * 151 + 17) % CW, 190 + (i * 67) % 220, 6, 3);
+  const plat = (x, y, rx, ry) => { ctx.fillStyle = c.platDark; ctx.beginPath(); ctx.ellipse(x, y + 4, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = c.plat; ctx.beginPath(); ctx.ellipse(x, y, rx - 4, ry - 4, 0, 0, Math.PI * 2); ctx.fill(); };
+  plat(FOE_AT.x, FOE_AT.y, 130, 28); plat(ME_AT.x, ME_AT.y, 150, 32);
+  // you, seen from behind, before your creature comes out
+  if (b.trainerX > -200) ctx.drawImage(sprite('player', 1, 0), Math.round(b.trainerX), ME_AT.y - 176, 180, 180);
+  drawMon(b.foe, b.foeV, FOE_AT, 150, false, t);
+  drawMon(b.me, b.meV, ME_AT, 180, true, t);
+  if (b.ball) drawBall(b.ball.x, b.ball.y, b.ball.rot);
+  for (const p of b.parts) { ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size); }
+  ctx.restore();
 
-// the COLLECTION: every creature you caught
+  if (b.showFoe) infoBox(16, 16, 320, b.foe, b.foeV, false);
+  if (b.showMe) infoBox(CW - 336, 282, 320, b.me, b.meV, true);
+
+  // message box, with the menus
+  const x = 10, y = CH - 118, w = CW - 20, h = 108;
+  rr(x, y, w, h, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+  ctx.textBaseline = 'top'; ctx.font = 'bold 19px ' + FONT; ctx.fillStyle = '#23263a';
+  const menuW = b.menu ? (b.menu.type === 'moves' ? w : b.menu.type === 'team' ? 330 : 220) : 0;
+  if (b.menu && b.menu.type === 'moves') {
+    const moves = b.me.moves, mv = moves[b.menu.i], M = MOVES[mv.id];
+    moves.forEach((m, i) => { ctx.fillStyle = m.left > 0 ? '#23263a' : '#98a0b0'; ctx.fillText(MOVES[m.id].name, x + 46, y + 10 + i * 23); });
+    ctx.fillStyle = '#e04838'; ctx.fillText('►', x + 20, y + 10 + b.menu.i * 23);
+    ctx.fillStyle = '#eef1f8'; rr(x + w - 230, y + 10, 216, h - 20, 8); ctx.fill(); ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#23263a';
+    ctx.fillText(`PP    ${mv.left}/${M.pp}`, x + w - 214, y + 22);
+    ctx.fillText(`POWER ${M.power}`, x + w - 214, y + 50);
+    ctx.font = 'bold 13px ' + FONT; ctx.fillStyle = '#6a7080'; ctx.fillText('[X] back', x + w - 214, y + 78);
+  } else {
+    const lines = wrap(b.text.slice(0, Math.floor(b.shown)), w - 50 - menuW);
+    lines.forEach((ln, i) => ctx.fillText(ln, x + 24, y + 18 + i * 28));
+    if (b.arrow && ((t / 350) | 0) % 2) { ctx.fillStyle = '#c0392b'; ctx.beginPath(); ctx.moveTo(x + w - 40, y + h - 28); ctx.lineTo(x + w - 24, y + h - 28); ctx.lineTo(x + w - 32, y + h - 18); ctx.fill(); }
+  }
+  if (b.menu && b.menu.type === 'main') {
+    const mx = x + w - menuW - 8;
+    ctx.fillStyle = '#eef1f8'; rr(mx, y + 8, menuW, h - 16, 8); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+    ['FIGHT', `BALL x${state.balls}`, 'SWITCH', 'RUN'].forEach((o, i) => { ctx.fillStyle = '#23263a'; ctx.fillText(o, mx + 44, y + 14 + i * 22); });
+    ctx.fillStyle = '#e04838'; ctx.fillText('►', mx + 18, y + 14 + b.menu.i * 22);
+  }
+  if (b.menu && b.menu.type === 'team') {   // the team list floats above the message box
+    const team = state.team, th = team.length * 30 + 20, ty = y - th - 8, tx = x + w - 340;
+    rr(tx, ty, 340, th, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+    ctx.font = 'bold 17px ' + FONT;
+    team.forEach((m, i) => {
+      ctx.fillStyle = m.hp > 0 ? '#23263a' : '#98a0b0';
+      ctx.fillText(`${monName(m)}${m.shiny ? '★' : ''} LV${m.level}`, tx + 40, ty + 12 + i * 30);
+      ctx.textAlign = 'right'; ctx.fillText(`${m.hp}/${m.maxHp}`, tx + 326, ty + 12 + i * 30); ctx.textAlign = 'left';
+    });
+    ctx.fillStyle = '#e04838'; ctx.fillText('►', tx + 14, ty + 12 + b.menu.i * 30);
+  }
+  ctx.textBaseline = 'middle';
+  if (b.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fillRect(0, 0, CW, CH); }
+}
+
+// the COLLECTION: your team and your BOX
 function drawCollection(t) {
-  ctx.fillStyle = 'rgba(12,14,26,.94)'; ctx.fillRect(0, 0, CW, CH);
+  ctx.fillStyle = 'rgba(12,14,26,.95)'; ctx.fillRect(0, 0, CW, CH);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 30px ' + FONT; ctx.fillStyle = '#ffd04a'; ctx.fillText('COLLECTION', CW / 2, 40);
-  const n = s => state.caught.filter(c => c.sp === s).length, sh = state.caught.filter(c => c.shiny).length;
-  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8d4ff';
-  ctx.fillText(`KLEFKI: ${n('klefki')}   KABUTO: ${n('kabuto')}   SHINY: ${sh}`, CW / 2, 74);
-  const cols = 8, cell = 80, x0 = (CW - cols * cell) / 2, y0 = 96, maxShown = cols * 4;
-  state.caught.slice(0, maxShown).forEach((c, i) => {
-    const cx = x0 + (i % cols) * cell, cy = y0 + ((i / cols) | 0) * cell;
-    rr(cx + 4, cy + 4, cell - 8, cell - 8, 8); ctx.fillStyle = c.shiny ? 'rgba(255,214,90,.25)' : 'rgba(255,255,255,.08)'; ctx.fill();
-    const img = c.shiny ? CREATURES[c.sp].shinyImg : CREATURES[c.sp].img;
-    if (img.naturalWidth) ctx.drawImage(img, cx + 8, cy + 6, 64, 64);
-    if (c.shiny) { ctx.fillStyle = '#ffd04a'; ctx.font = 'bold 16px ' + FONT; ctx.fillText('★', cx + cell - 16, cy + 16); }
+  ctx.font = 'bold 28px ' + FONT; ctx.fillStyle = '#ffd04a'; ctx.fillText('COLLECTION', CW / 2, 30);
+  const all = allMons(), n = s => all.filter(c => c.sp === s).length;
+  ctx.font = 'bold 14px ' + FONT; ctx.fillStyle = '#c8d4ff';
+  ctx.fillText(`KLEFKI: ${n('klefki')}  KABUTO: ${n('kabuto')}  KABUTOPS: ${n('kabutops')}  SHINY: ${all.filter(c => c.shiny).length}  BALLS: ${state.balls}`, CW / 2, 56);
+  ctx.textAlign = 'left';
+  // the team: picture, name, level and HP
+  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#ffd04a'; ctx.fillText(`TEAM ${state.team.length}/${TEAM_MAX}`, 24, 84);
+  state.team.forEach((m, i) => {
+    const cx = 16 + (i % 3) * 232, cy = 96 + ((i / 3) | 0) * 84;
+    rr(cx, cy, 224, 76, 8); ctx.fillStyle = m.shiny ? 'rgba(255,214,90,.2)' : 'rgba(255,255,255,.08)'; ctx.fill();
+    const img = monImg(m); if (img.naturalWidth) ctx.drawImage(img, cx + 4, cy + 6, 64, 64);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 14px ' + FONT;
+    ctx.fillText(monName(m) + (m.shiny ? ' ★' : ''), cx + 72, cy + 18);
+    ctx.fillStyle = '#c8d4ff'; ctx.fillText(`LV${m.level}  HP ${m.hp}/${m.maxHp}`, cx + 72, cy + 40);
+    const f = m.hp / m.maxHp; ctx.fillStyle = '#3a3f52'; ctx.fillRect(cx + 72, cy + 54, 140, 8); ctx.fillStyle = hpColor(f); ctx.fillRect(cx + 72, cy + 54, Math.round(140 * f), 8);
   });
-  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#c8d4ff';
-  if (!state.caught.length) ctx.fillText('Nothing yet! Walk in the tall bushes on ROUTE 1 and KABUTO BEACH.', CW / 2, CH / 2);
-  if (state.caught.length > maxShown) ctx.fillText(`...and ${state.caught.length - maxShown} more!`, CW / 2, y0 + 4 * cell + 14);
-  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('[C] or [X] close', CW / 2, CH - 24);
+  // the box: small pictures
+  const by = 96 + 2 * 84 + 10;
+  ctx.font = 'bold 16px ' + FONT; ctx.fillStyle = '#ffd04a'; ctx.fillText(`BOX ${state.box.length}`, 24, by);
+  const cols = 12, cell = 56, maxShown = cols * 3;
+  state.box.slice(0, maxShown).forEach((m, i) => {
+    const cx = 24 + (i % cols) * cell, cy = by + 12 + ((i / cols) | 0) * cell;
+    rr(cx, cy, cell - 6, cell - 6, 6); ctx.fillStyle = m.shiny ? 'rgba(255,214,90,.25)' : 'rgba(255,255,255,.08)'; ctx.fill();
+    const img = monImg(m); if (img.naturalWidth) ctx.drawImage(img, cx + 3, cy + 3, 44, 44);
+  });
+  ctx.textAlign = 'center'; ctx.font = 'bold 14px ' + FONT; ctx.fillStyle = '#c8d4ff';
+  if (!state.box.length) ctx.fillText('Catch more than 6 creatures and the rest go here.', CW / 2, by + 40);
+  if (state.box.length > maxShown) ctx.fillText(`...and ${state.box.length - maxShown} more!`, CW / 2, by + 12 + 3 * cell + 8);
+  ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillText('MOM heals your team and gives you CATCH BALLS.   [C] or [X] close', CW / 2, CH - 18);
   ctx.textAlign = 'left';
 }
 
@@ -1056,10 +1487,15 @@ function stepKeysMorph() {
     { name: 'KLEFKI', text: 'Kleff! Kleff!' },
     "It's a little key creature, and it's holding the Professor's keys!",
     'KLEFKI floats over to you. It looks like it wants to come along!',
+    'KLEFKI joined your team! (LV5)',
+    'Ten little CATCH BALLS were hanging on the key ring too! You got 10 CATCH BALLS!',
+    'Weaken wild creatures in battle with KLEFKI, then throw a ball to catch them!',
   ], () => joinKlefki(k.o));
 }
 function joinKlefki(o) {
   maps.lab.objects.splice(maps.lab.objects.indexOf(o), 1); maps.lab.occ[o.y][o.x] = null;
+  if (!state.team.length) state.team.push(makeMon('klefki', 5, { partner: true }));
+  state.balls = Math.max(state.balls, 10);
   state.hasKeys = true; state.objective = 'Go to the MEGA MINES (the road south of town)';
   maps.town.npcs.find(n => n.pal === 'kid').x = 5;   // the boy steps aside: you have a partner now
 }
@@ -1116,7 +1552,7 @@ const player = { x: 2, y: 3, dir: 0, moving: false, prog: 0, tx: 0, ty: 0, toggl
 //  SAVING  (autosave in the browser: where you are, the story so far and the Mega Evolution timer)
 // ================================================================
 const SAVE_KEY = 'megaMinesSave1';
-const SAVED_FIELDS = ['metProf', 'profOut', 'hasKeys', 'profSawKlefki', 'rockHits', 'klefkite', 'megaUntil', 'objective', 'caught'];
+const SAVED_FIELDS = ['metProf', 'profOut', 'hasKeys', 'profSawKlefki', 'rockHits', 'klefkite', 'megaUntil', 'objective', 'team', 'box', 'balls'];
 const hasSave = () => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } };
 function saveGame() {
   // only save at calm moments: not in the middle of a cutscene, a talk, a door fade or a step
@@ -1136,6 +1572,9 @@ function loadGame() {
   if (state.profOut) maps.lab.npcs.find(n => n.pal === 'prof').hide = () => state.profOut;   // he already ran off
   if (data.keys && !state.hasKeys) dropKeys(maps.lab, data.keys[0], data.keys[1]);          // the keys still lie on the floor
   if (state.hasKeys) maps.town.npcs.find(n => n.pal === 'kid').x = 5;                         // the boy already stepped aside
+  // older saves: no team yet -> your partner KLEFKI, and the creatures caught with the old catching become level 5 team members
+  if (state.hasKeys && !state.team.length) { state.team.push(makeMon('klefki', 5, { partner: true })); state.balls = Math.max(state.balls, 10); }
+  if (Array.isArray(data.caught) && !data.team) for (const c of data.caught) if (SPECIES[c.sp]) addCaught(makeMon(c.sp, 5, { shiny: !!c.shiny }));
   return true;
 }
 function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
@@ -1288,7 +1727,7 @@ function update() {
       const w = warpAt(cur, player.x, player.y);
       if (w) { startWarp(w); return; }
       player.justArrived = true;
-      if (cur.wild && cur.g[player.y][player.x] === 'G' && Math.random() < ENCOUNTER_CHANCE) {   // rustle rustle...
+      if (cur.wild && cur.g[player.y][player.x] === 'G' && state.team.some(m => m.hp > 0) && Math.random() < ENCOUNTER_CHANCE) {   // rustle rustle...
         dirStack.length = 0; startEncounter(cur); return;
       }
     } else return;
@@ -1417,9 +1856,9 @@ function drawHUD(t) {
     ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.8)';
     ctx.textAlign = 'right'; ctx.fillText('[M] read message', CW - 16, 58); ctx.textAlign = 'left';
   }
-  if (state.caught.length || cur.wild) {   // how many creatures you caught
+  if (allMons().length && (cur.wild || state.box.length || state.team.length > 1)) {   // your creatures
     ctx.font = 'bold 14px ' + FONT;
-    const txt = `[C] COLLECTION: ${state.caught.length}`;
+    const txt = `[C] COLLECTION: ${allMons().length}   BALLS: ${state.balls}`;
     const w = ctx.measureText(txt).width + 24;
     panel(12, CH - 130, w, 30);
     ctx.fillStyle = '#c8f0ff'; ctx.fillText(txt, 24, CH - 114);
