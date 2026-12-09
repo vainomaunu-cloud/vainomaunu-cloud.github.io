@@ -134,9 +134,9 @@
     /* ---------- kasetit ---------- */
     .shelf {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 44px;
-      width: 100%; max-width: 1080px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 36px;
+      width: 100%; max-width: 1280px;
       margin-top: 72px;
     }
     .slot { position: relative; animation: drop .55s steps(5) both; animation-delay: calc(.85s + var(--i) * .14s); }
@@ -282,6 +282,9 @@
       text-shadow: 2px 2px 0 var(--ink);
     }
 
+    @media (min-width: 901px) and (max-width: 1150px) {
+      .shelf { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 56px 44px; }
+    }
     @media (max-width: 900px) {
       .shelf { grid-template-columns: repeat(auto-fit, minmax(260px, 340px)); justify-content: center; gap: 56px 32px; }
     }
@@ -370,6 +373,21 @@
               <h2>Browt Simulator</h2>
             </div>
             <p>Seikkaile Browtina eri asuissa ja selvitä kaikki kentät.</p>
+            <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="slot" style="--i:3; --acc:#5ec8e8; --btn:#fff1d0">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/pokemon-mega-mines/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/pokemon-mega-mines/mega%20kabutops.png" alt="" width="112" height="112"></div>
+              <h2>Mega Mines</h2>
+            </div>
+            <p>Hae kumppaniotus Professori Kuuselta ja uskaltaudu syvälle vaarallisiin kaivoksiin.</p>
             <span class="play">PELAA <b>▶</b></span>
           </div>
         </a>
