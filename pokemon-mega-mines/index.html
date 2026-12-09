@@ -329,6 +329,13 @@ const OBJ = {
     P(c, 7, 9, 2, 7, '#5e3a1c'); P(c, 2, 2, 12, 9, '#5e3a1c'); P(c, 3, 3, 10, 7, '#c99a5b');
     P(c, 4, 4, 8, 1, '#8a5a2b'); P(c, 4, 6, 6, 1, '#8a5a2b'); P(c, 4, 8, 7, 1, '#8a5a2b');
   },
+  keys(c, o, t) {   // the Professor's dropped key ring, glinting on the floor
+    P(c, 3, 13, 11, 2, 'rgba(0,0,0,.2)');
+    P(c, 4, 8, 4, 1, '#9a7a18'); P(c, 3, 9, 1, 3, '#9a7a18'); P(c, 8, 9, 1, 3, '#9a7a18'); P(c, 4, 12, 4, 1, '#9a7a18');
+    P(c, 8, 10, 6, 2, '#f2c94c'); P(c, 8, 10, 6, 1, '#fff1a8'); P(c, 11, 12, 1, 2, '#f2c94c'); P(c, 13, 12, 1, 2, '#f2c94c');
+    P(c, 5, 12, 2, 2, '#c8ccd8'); P(c, 5, 13, 1, 2, '#c8ccd8'); P(c, 6, 14, 3, 1, '#c8ccd8');
+    if (((t / 220) | 0) % 4 === 0) { P(c, 13, 5, 1, 3, '#ffffff'); P(c, 12, 6, 3, 1, '#ffffff'); }
+  },
   mailbox(c) {
     P(c, 4, 14, 8, 2, 'rgba(0,0,0,.18)');
     P(c, 7, 8, 2, 8, '#555'); P(c, 3, 2, 10, 7, '#8e2a20'); P(c, 3, 2, 10, 6, '#d24a3a'); P(c, 4, 3, 8, 1, '#f07a6a');
@@ -565,6 +572,10 @@ function sprite(name, dir, step) {
 const state = {
   title: true,
   metProf: false,
+  profRun: null,    // the Professor running out of the lab (a little cutscene)
+  profOut: false,   // he has left the lab and waits in town by the road to the mines
+  hasKeys: false,   // you picked up the keys he dropped
+  keysBack: false,  // you gave them back
   objective: '',
   intro: -1,
   banner: null,
@@ -619,7 +630,10 @@ const maps = {};
           ? ["No starter yet? Then I still can't let you pass. Sorry!"]
           : ["Whoa, wait! The road south leads to the Mega Mines.", "It's way too dangerous without a partner creature. Go see Professor Kuusi first!"] },
       { x: 12, y: 9, dir: 0, pal: 'girl', name: 'GIRL',
-        talk: () => ["Professor Kuusi's lab is the white building up there. Just follow the path!"] },
+        talk: () => state.profOut
+          ? ['The Professor just zoomed past me! He went down to the road to the mines.']
+          : ["Professor Kuusi's lab is the white building up there. Just follow the path!"] },
+      { x: 7, y: 19, dir: 2, pal: 'prof', name: 'PROF. KUUSI', hide: () => !state.profOut, talk: profTownTalk },
     ],
     warps: [
       { x: 4, y: 14, to: 'house', tx: 5, ty: 7, dir: 1 },
@@ -685,7 +699,9 @@ const maps = {};
     npcs: [
       { x: 6, y: 3, dir: 0, pal: 'prof', name: 'PROF. KUUSI', talk: profTalk },
       { x: 2, y: 6, dir: 3, pal: 'aide', name: 'AIDE',
-        talk: () => ['The Professor has been working on the starter project all night!'] },
+        talk: () => state.profOut && !state.keysBack
+          ? ['The Professor rushed off to the mine station. He is ALWAYS in a hurry!']
+          : ['The Professor has been working on the starter project all night!'] },
       { x: 10, y: 6, dir: 2, pal: 'aide2', name: 'AIDE',
         talk: () => ["Please don't touch the big machine. It's calibrating something important."] },
     ],
@@ -702,10 +718,79 @@ function profTalk() {
       "I called you here because it's time for you to get your very first partner - your starter!",
       'They will rest in those capsules on the table...',
       "...but, ahem... they aren't quite ready yet!",
-      'Come back a little later. Your adventure is about to begin!',
+      'Oh! Is that the time?!',
+      "I'm late for a meeting at the Mega Mines station! Sorry, I'm in a big hurry!",
+      'I have to run! See you later!',
     ],
-    onEnd: () => { state.metProf = true; state.objective = 'Wait for the starters (coming soon!)'; },
+    onEnd: () => { state.metProf = true; startProfRun(); },
   };
+}
+
+// the Professor waits in town by the road to the mines, patting his pockets
+function profTownTalk() {
+  if (state.keysBack) return ['Thanks again for finding my keys!', 'Your starter will be ready soon, I promise!'];
+  if (!state.hasKeys) return ['Where are my keys?! I had them a minute ago...', "I can't open the mine station without them! Did I drop them somewhere?"];
+  return {
+    pages: [
+      'My keys! You found them!',
+      'I must have dropped them when I ran out of the lab. Thank you so much!',
+      'Now I can open the mine station. Your starter will be ready soon, I promise!',
+    ],
+    onEnd: () => { state.hasKeys = false; state.keysBack = true; state.objective = 'Wait for the starters (coming soon!)'; },
+  };
+}
+
+// ---- The Professor runs out of the lab and drops his keys on the way ----
+function findPath(m, from, to, avoid) {
+  const key = (x, y) => y * m.w + x, prev = new Map([[key(from[0], from[1]), null]]), q = [from];
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (x === to[0] && y === to[1]) {
+      const path = []; let k = key(x, y);
+      while (k !== key(from[0], from[1])) { path.unshift([k % m.w, (k / m.w) | 0]); k = prev.get(k); }
+      return path;
+    }
+    for (const [dx, dy] of DIRS) {
+      const nx = x + dx, ny = y + dy, k = key(nx, ny);
+      if (prev.has(k) || !walkable(m, nx, ny) || (nx === avoid[0] && ny === avoid[1])) continue;
+      prev.set(k, key(x, y)); q.push([nx, ny]);
+    }
+  }
+  return null;
+}
+function startProfRun() {
+  const m = maps.lab, n = m.npcs.find(p => p.pal === 'prof'), door = m.warps[0];
+  const path = findPath(m, [n.x, n.y], [door.x, door.y], [player.x, player.y]);
+  if (!path || path.length < 3) { dropKeys(m, 6, 9); return endProfRun(n); }
+  state.profRun = { n, path, i: 0, prog: 0, from: [n.x, n.y], dropAt: Math.floor(path.length / 2) };
+}
+function dropKeys(m, x, y) {
+  const o = { type: 'keys', x, y, w: 1, h: 1, check: pickUpKeys };
+  m.objects.push(o); m.occ[y][x] = o;
+}
+function pickUpKeys(o) {
+  cur.objects.splice(cur.objects.indexOf(o), 1); cur.occ[o.y][o.x] = null;
+  state.hasKeys = true; state.objective = 'Bring the keys to Professor Kuusi';
+  say(["You picked up the PROFESSOR'S KEYS!", 'One of them says "MINE STATION". He will need these!', 'The Professor ran south, toward the road to the mines.']);
+}
+function stepProfRun() {
+  const r = state.profRun, n = r.n, [tx, ty] = r.path[r.i];
+  n.dir = DIRS.findIndex(([dx, dy]) => dx === tx - r.from[0] && dy === ty - r.from[1]);
+  r.prog += 1 / 6;   // running: about twice as fast as you walk
+  n.rx = r.from[0] + (tx - r.from[0]) * Math.min(1, r.prog);
+  n.ry = r.from[1] + (ty - r.from[1]) * Math.min(1, r.prog);
+  n.step = r.prog > 0.2 && r.prog < 0.7 ? (r.i % 2 ? 1 : 2) : 0;
+  if (r.prog < 1) return;
+  if (r.i === r.dropAt) dropKeys(maps.lab, r.from[0], r.from[1]);   // *clink!* out of his pocket, right behind him
+  r.from = [tx, ty]; r.prog = 0;
+  if (++r.i >= r.path.length) endProfRun(n);
+}
+function endProfRun(n) {
+  state.profRun = null; state.profOut = true;
+  n.hide = () => state.profOut;   // gone from the lab
+  delete n.rx; delete n.ry; n.step = 0;
+  state.objective = 'Pick up what the Professor dropped';
+  say(['The Professor dashed out of the lab...', 'Huh? He dropped something on the floor!']);
 }
 
 // build occupancy grids
@@ -727,7 +812,8 @@ const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
 const SPEED = 1 / 13;
 
 const warpAt = (m, x, y) => m.warps.find(w => w.x === x && w.y === y);
-const npcAt = (m, x, y) => m.npcs.find(n => n.x === x && n.y === y);
+const shown = n => !(n.hide && n.hide());
+const npcAt = (m, x, y) => m.npcs.find(n => n.x === x && n.y === y && shown(n));
 function walkable(m, x, y) {
   if (x < 0 || y < 0 || x >= m.w || y >= m.h) return false;
   if (warpAt(m, x, y)) return true;
@@ -799,6 +885,7 @@ function interact() {
   }
   const o = cur.occ[fy][fx];
   if (o) {
+    if (o.check) return o.check(o);
     if (o.doorText && fx === o.x + o.door && fy === o.y + o.h - 1) return say(o.doorText);
     if (o.text) return say(typeof o.text === 'function' ? o.text() : o.text);
     return;
@@ -831,6 +918,7 @@ function update() {
     } else dialog.shown = Math.min(len, dialog.shown + 1.2);
     return;
   }
+  if (state.profRun) { stepProfRun(); return; }   // you just watch him run
   if (state.intro > 0 && --state.intro === 0) {
     say([{ name: 'PHONE', text: '*Bzzzt! Bzzzt!* Your phone is buzzing...' }, ...MESSAGE],
       () => { state.objective = "Go to Professor Kuusi's lab"; });
@@ -904,7 +992,11 @@ function render(t) {
 
   const list = [];
   for (const o of m.objects) if (o.layer !== 'floor') list.push({ z: o.y + o.h - 0.01, f: () => drawObj(o) });
-  for (const n of m.npcs) list.push({ z: n.y + 1, f: () => drawChar(n.pal, n.dir, 0, n.x * TS - camX, n.y * TS - camY) });
+  for (const n of m.npcs) {
+    if (!shown(n)) continue;
+    const nx = n.rx ?? n.x, ny = n.ry ?? n.y;
+    list.push({ z: ny + 1, f: () => drawChar(n.pal, n.dir, n.step || 0, Math.round(nx * TS - camX), Math.round(ny * TS - camY)) });
+  }
   const step = player.moving && player.prog > 0.15 && player.prog < 0.65 ? (player.toggle ? 1 : 2) : 0;
   list.push({ z: pp.y / TS + 1 + 0.005, f: () => drawChar('player', player.dir, step, Math.round(pp.x - camX), Math.round(pp.y - camY)) });
   list.sort((a, b) => a.z - b.z).forEach(d => d.f());
