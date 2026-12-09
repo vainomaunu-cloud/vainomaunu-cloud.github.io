@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mega Mines</title>
+<style>
+  html,body{margin:0;height:100%;background:#0d0f16;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;width:min(100vw,calc(100vh*720/528));height:auto;outline:none}
+</style>
+</head>
+<body>
+<canvas id="game" width="720" height="528" tabindex="0"></canvas>
+<script>
+// ================================================================
+//  MEGA MINES - 48x48 tile creature adventure (prototype)
+// ================================================================
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const TS = 48;          // tile size in px
+const U = 3;            // one art pixel = 3 screen px (16x16 art -> 48x48)
+const VW = 15, VH = 11; // view in tiles
+const CW = VW * TS, CH = VH * TS;
+const FONT = '"Courier New", Courier, monospace';
+
+// ---------- helpers ----------
+function mk(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; fn(x); return c; }
+function P(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x * U, y * U, w * U, h * U); }
+function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ================================================================
+//  TILE ART
+// ================================================================
+function grass(c, v) {
+  P(c, 0, 0, 16, 16, '#72c653');
+  const d = '#5aa83e', l = '#94dc72';
+  const s = v ? [[2, 3], [10, 2], [12, 10], [4, 12], [8, 7]] : [[4, 2], [11, 5], [1, 9], [8, 12], [12, 13]];
+  for (const [x, y] of s) { P(c, x, y, 1, 1, d); P(c, x + 2, y, 1, 1, d); P(c, x + 1, y + 1, 1, 1, d); }
+  for (const [x, y] of (v ? [[7, 5], [1, 14]] : [[10, 9], [6, 6]])) P(c, x, y, 1, 1, l);
+}
+function pathT(c) {
+  P(c, 0, 0, 16, 16, '#e3cb8f');
+  for (const [x, y] of [[3, 4], [11, 2], [7, 9], [13, 12], [2, 13], [9, 14]]) P(c, x, y, 1, 1, '#c9ad72');
+  for (const [x, y] of [[5, 6], [12, 8], [1, 1]]) P(c, x, y, 1, 1, '#f3e2b4');
+}
+function tree(c) {
+  P(c, 3, 14, 10, 2, 'rgba(0,0,0,.2)');
+  P(c, 6, 10, 4, 6, '#4a2c14'); P(c, 7, 10, 2, 5, '#7a4a24');
+  const rows = [[0, 5, 10], [1, 3, 12], [2, 2, 13], [3, 1, 14], [4, 1, 14], [5, 1, 14], [6, 1, 14], [7, 1, 14], [8, 1, 14], [9, 2, 13], [10, 3, 12], [11, 5, 10]];
+  for (const [y, a, b] of rows) P(c, a, y, b - a + 1, 1, '#1f5a2a');
+  for (const [y, a, b] of rows.slice(1, -1)) P(c, a + 1, y, b - a - 1, 1, '#2e8b3d');
+  P(c, 3, 8, 10, 2, '#257a33');
+  P(c, 4, 3, 3, 2, '#4cb05a'); P(c, 9, 5, 2, 2, '#4cb05a'); P(c, 5, 6, 2, 1, '#4cb05a'); P(c, 4, 3, 1, 1, '#8fdc98');
+}
+function water(c, f) {
+  P(c, 0, 0, 16, 16, '#4596dc');
+  const L = '#9ad6f7', D = '#3580c6', o = f ? 2 : 0;
+  P(c, 1 + o, 3, 4, 1, L); P(c, 9 - o, 6, 5, 1, L); P(c, 3 + o, 10, 4, 1, L); P(c, 10 - o, 13, 4, 1, L);
+  P(c, 2 + o, 4, 3, 1, D); P(c, 10 - o, 7, 4, 1, D); P(c, 4 + o, 11, 3, 1, D); P(c, 11 - o, 14, 3, 1, D);
+}
+function flower(c, f) {
+  grass(c, 0);
+  const ox = f ? 1 : 0;
+  for (const [x, y, col, mid] of [[4, 3, '#f05a6a', '#ffe14d'], [11, 7, '#ffffff', '#f6c030'], [6, 11, '#f6d040', '#f08a20']]) {
+    P(c, x, y + 1, 1, 3, '#3d8f2c');
+    P(c, x + ox - 1, y, 1, 1, col); P(c, x + ox + 1, y, 1, 1, col); P(c, x + ox, y - 1, 1, 1, col); P(c, x + ox, y + 1, 1, 1, col);
+    P(c, x + ox, y, 1, 1, mid);
+  }
+}
+function tall(c) {
+  grass(c, 1);
+  const d = '#2f7a24', m = '#3f9a30', l = '#5cbf45';
+  for (const [x, y] of [[1, 2], [9, 1], [4, 9], [11, 9]]) {
+    P(c, x, y + 3, 5, 3, d); P(c, x, y + 1, 1, 2, m); P(c, x + 2, y, 1, 3, m); P(c, x + 4, y + 1, 1, 2, m);
+    P(c, x + 1, y + 3, 3, 2, m); P(c, x + 2, y, 1, 1, l);
+  }
+}
+function fence(c) {
+  grass(c, 0);
+  const d = '#7a4a24', l = '#d9a866';
+  P(c, 0, 5, 16, 2, d); P(c, 0, 5, 16, 1, l); P(c, 0, 10, 16, 2, d); P(c, 0, 10, 16, 1, l);
+  P(c, 2, 3, 3, 11, d); P(c, 3, 3, 1, 10, l); P(c, 11, 3, 3, 11, d); P(c, 12, 3, 1, 10, l);
+}
+function houseWall(c, top) {
+  P(c, 0, 0, 16, 16, '#efe2c6');
+  for (let x = 0; x < 16; x += 4) P(c, x, 0, 1, 16, '#e2d2b0');
+  if (top) { P(c, 0, 0, 16, 2, '#8a6a4a'); P(c, 0, 2, 16, 1, '#c9b08a'); }
+  else { P(c, 0, 12, 16, 4, '#a77b4f'); P(c, 0, 12, 16, 1, '#c99a6a'); }
+}
+function labWall(c, top) {
+  P(c, 0, 0, 16, 16, '#e6eef3');
+  if (top) { P(c, 0, 0, 16, 2, '#56697a'); P(c, 0, 2, 16, 1, '#b8c7d1'); }
+  else { P(c, 0, 6, 16, 2, '#4fa3c7'); P(c, 0, 12, 16, 4, '#9fb0bc'); P(c, 0, 12, 16, 1, '#c3d0d9'); }
+}
+function wood(c, v) {
+  P(c, 0, 0, 16, 16, '#c8915a');
+  for (const y of [3, 7, 11, 15]) P(c, 0, y, 16, 1, '#a8743f');
+  for (const [x, y] of (v ? [[5, 0], [12, 4], [3, 8], [10, 12]] : [[2, 0], [9, 4], [14, 8], [6, 12]])) P(c, x, y, 1, 3, '#a8743f');
+  for (const [x, y] of [[7, 1], [1, 5], [11, 9], [4, 13]]) P(c, x, y, 2, 1, '#d6a36d');
+}
+function labFloor(c) {
+  P(c, 0, 0, 16, 16, '#f2f5f7'); P(c, 0, 0, 8, 8, '#e1e7ec'); P(c, 8, 8, 8, 8, '#e1e7ec');
+  P(c, 0, 0, 16, 1, '#d3dae0'); P(c, 0, 0, 1, 16, '#d3dae0');
+}
+function mat(c, base) {
+  base(c);
+  P(c, 1, 3, 14, 11, '#7a2a2a'); P(c, 2, 4, 12, 9, '#c0504a');
+  for (const y of [6, 9]) P(c, 3, y, 10, 1, '#e07a70');
+}
+
+// ---------- high-detail ground (24x24 art, 2px per art pixel) ----------
+function Q(c, x, y, w, h, col) { c.fillStyle = col; c.fillRect(x * 2, y * 2, w * 2, h * 2); }
+function pix24(fn) {
+  return mk(TS, TS, c => {
+    const id = c.createImageData(TS, TS);
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) {
+      const col = fn(x, y); if (!col) continue;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+        const k = ((y * 2 + j) * TS + x * 2 + i) * 4;
+        id.data[k] = col[0]; id.data[k + 1] = col[1]; id.data[k + 2] = col[2]; id.data[k + 3] = 255;
+      }
+    }
+    c.putImageData(id, 0, 0);
+  });
+}
+function gravelPx(x, y, s) {
+  const cx = Math.floor(x / 6), cy = Math.floor(y / 6), h = hash(cx * 7 + s * 101, cy * 13 + s * 57);
+  if (h > 0.55) {
+    const px = cx * 6 + 1 + ((h * 977 | 0) % 3), py = cy * 6 + 1 + ((h * 331 | 0) % 3), dx = x - px, dy = y - py;
+    if (dy === 0 && dx >= 0 && dx < 3) return [198, 195, 190];
+    if (dy === 1 && dx >= 0 && dx < 3) return [152, 149, 145];
+    if (dy === 2 && dx >= 1 && dx < 3) return [128, 126, 124];
+  }
+  const n = hash(x + s * 31, y + s * 17);
+  const v = n < 0.1 ? 152 : n > 0.93 ? 178 : 164;
+  return [v, v, v + 3];
+}
+function rockPx(x, y, s, cx, cy, R) {
+  const dx = x - cx, dy = (y - cy) * 1.15, d = Math.hypot(dx, dy);
+  const a = Math.atan2(dy, dx);
+  const r = R + hash(Math.floor((a + 4) * 2.2) + s * 9, s) * 1.6;
+  if (d > r) {
+    const g = gravelPx(x, y, s);
+    if (d < r + 2 && dy > 0 && dx > -R * 0.6) return g.map(v => v - 28); // shadow
+    return g;
+  }
+  if (d > r - 1.2) return [70, 67, 64];
+  const l = (-dx - dy * 1.3) / r;
+  if (hash(x * 3 + s, y * 5) > 0.93) return [110, 106, 101];
+  if (l > 0.6) return [210, 207, 201];
+  if (l > 0.1) return [176, 172, 166];
+  if (l > -0.5) return [145, 141, 135];
+  return [114, 110, 105];
+}
+function pathPx(x, y, m) {
+  const inC = x >= 4 && x <= 19 && y >= 4 && y <= 19;
+  const isIn = (x, y) => {
+    const c = x >= 4 && x <= 19 && y >= 4 && y <= 19;
+    let v = c || (m & 1 && x >= 4 && x <= 19 && y < 4) || (m & 2 && y >= 4 && y <= 19 && x > 19) ||
+      (m & 4 && x >= 4 && x <= 19 && y > 19) || (m & 8 && y >= 4 && y <= 19 && x < 4);
+    if (v && c) {
+      const cut = (cx, cy, b1, b2) => !(m & b1) && !(m & b2) && Math.abs(x - cx) + Math.abs(y - cy) > 4 && Math.abs(x - cx) < 4 && Math.abs(y - cy) < 4;
+      if (cut(7, 7, 1, 8) && x < 7 && y < 7) v = false;
+      if (cut(16, 7, 1, 2) && x > 16 && y < 7) v = false;
+      if (cut(7, 16, 4, 8) && x < 7 && y > 16) v = false;
+      if (cut(16, 16, 4, 2) && x > 16 && y > 16) v = false;
+    }
+    return v;
+  };
+  if (!isIn(x, y)) return gravelPx(x, y, 0);
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = x + dx, ny = y + dy;
+    if (nx >= 0 && ny >= 0 && nx < 24 && ny < 24 && !isIn(nx, ny)) return [108, 102, 96];
+  }
+  const n = hash(x * 5 + 3, y * 7 + 1);
+  if (n > 0.92) return [162, 156, 148];
+  if (n < 0.08) return [120, 114, 107];
+  return inC ? [138, 132, 124] : [136, 130, 122];
+}
+function tuftArt(c, s) {
+  const spots = s ? [[4, 15], [14, 9], [17, 19]] : [[6, 10], [15, 17], [11, 20]];
+  for (const [bx, by] of spots) {
+    for (const [ox, len] of [[-3, 4], [-1, 6], [1, 7], [3, 5], [5, 3]]) {
+      for (let i = 0; i < len; i++) Q(c, bx + ox + (i >> 1), by - i, 1, 1, i < 2 ? '#5e8f4a' : i < len - 1 ? '#7fb665' : '#a6d88a');
+    }
+    Q(c, bx - 3, by + 1, 9, 1, '#5e8f4a');
+  }
+}
+
+const T = {};
+T.r = [0, 1, 2].map(s => pix24((x, y) => gravelPx(x, y, s)));
+T.v = [0, 1].map(s => { const b = pix24((x, y) => gravelPx(x, y, s + 3)); b.getContext('2d') && tuftArt(b.getContext('2d'), s); return b; });
+T.R = [0, 1].map(s => pix24((x, y) => rockPx(x, y, s + 5, 11.5, 11, 10.5)));
+T.k = pix24((x, y) => rockPx(x, y, 9, 12, 15, 6));
+T.q = []; for (let m = 0; m < 16; m++) T.q[m] = pix24((x, y) => pathPx(x, y, m));
+T.g0 = mk(TS, TS, c => grass(c, 0)); T.g1 = mk(TS, TS, c => grass(c, 1));
+T.p = mk(TS, TS, pathT);
+T.t = mk(TS, TS, c => { grass(c, 0); tree(c); });
+T.w0 = mk(TS, TS, c => water(c, 0)); T.w1 = mk(TS, TS, c => water(c, 1));
+T.f0 = mk(TS, TS, c => flower(c, 0)); T.f1 = mk(TS, TS, c => flower(c, 1));
+T.G = mk(TS, TS, tall);
+T.n = mk(TS, TS, fence);
+T.Wt = mk(TS, TS, c => houseWall(c, true)); T.Wb = mk(TS, TS, c => houseWall(c, false));
+T.Lt = mk(TS, TS, c => labWall(c, true)); T.Lb = mk(TS, TS, c => labWall(c, false));
+T.o0 = mk(TS, TS, c => wood(c, 0)); T.o1 = mk(TS, TS, c => wood(c, 1));
+T.l = mk(TS, TS, labFloor);
+T.m = mk(TS, TS, c => mat(c, x => wood(x, 0)));
+T.M = mk(TS, TS, c => mat(c, labFloor));
+
+const SOLID_TILES = new Set(['t', 'w', 'n', 'W', 'L', 'x', 'R', 'k']);
+
+function tileImg(m, x, y, t) {
+  const ch = m.g[y][x];
+  switch (ch) {
+    case 'g': return hash(x, y) > 0.5 ? T.g1 : T.g0;
+    case 'p': return T.p;
+    case 't': return T.t;
+    case 'w': return (((t / 600) | 0) + x + y) % 2 ? T.w1 : T.w0;
+    case 'f': return (((t / 700) | 0) + x) % 2 ? T.f1 : T.f0;
+    case 'G': return T.G;
+    case 'n': return T.n;
+    case 'W': return (y + 1 < m.h && m.g[y + 1][x] === 'W') ? T.Wt : T.Wb;
+    case 'L': return (y + 1 < m.h && m.g[y + 1][x] === 'L') ? T.Lt : T.Lb;
+    case 'o': return y % 2 ? T.o1 : T.o0;
+    case 'l': return T.l;
+    case 'm': return T.m;
+    case 'M': return T.M;
+    case 'r': return T.r[(hash(x, y) * 3) | 0];
+    case 'v': return T.v[hash(y, x) > 0.5 ? 1 : 0];
+    case 'R': return T.R[hash(x * 3, y) > 0.5 ? 1 : 0];
+    case 'k': return T.k;
+    case 'q': {
+      const q = (i, j) => i >= 0 && j >= 0 && i < m.w && j < m.h && m.g[j][i] === 'q';
+      return T.q[(q(x, y - 1) ? 1 : 0) | (q(x + 1, y) ? 2 : 0) | (q(x, y + 1) ? 4 : 0) | (q(x - 1, y) ? 8 : 0)];
+    }
+  }
+  return null;
+}
+
+// ================================================================
+//  OBJECT ART  (drawn in "art pixels", 16 per tile)
+// ================================================================
+const OBJ = {
+  house(c, o) {
+    const W = o.w * 16, H = o.h * 16, rh = Math.round(H * 0.55);
+    P(c, W - 22, 0, 8, 10, '#5e382b'); P(c, W - 21, 1, 6, 9, '#8a5544'); P(c, W - 23, 0, 10, 2, '#4a2a20');
+    P(c, 0, 4, W, rh - 4, o.roofD); P(c, 1, 5, W - 2, rh - 7, o.roof);
+    for (let y = 10; y < rh - 3; y += 6) P(c, 1, y, W - 2, 1, o.roofD);
+    P(c, 1, 5, W - 2, 1, 'rgba(255,255,255,.3)');
+    P(c, 0, rh - 2, W, 2, '#4a3226');
+    P(c, 2, rh, W - 4, H - rh, '#b89f74'); P(c, 3, rh, W - 6, H - rh - 2, '#f6ead0');
+    P(c, 3, rh, W - 6, 2, 'rgba(0,0,0,.12)');
+    const win = wx => {
+      P(c, wx, rh + 5, 14, 11, '#8a6a4a'); P(c, wx + 1, rh + 6, 12, 9, '#86c8f0'); P(c, wx + 1, rh + 6, 5, 3, '#c8ecff');
+      P(c, wx + 6, rh + 6, 1, 9, '#8a6a4a'); P(c, wx + 1, rh + 10, 12, 1, '#8a6a4a'); P(c, wx - 1, rh + 16, 16, 2, '#8a6a4a');
+    };
+    win(6); win(W - 20);
+    const dx = o.door * 16;
+    P(c, dx + 2, H - 18, 12, 18, '#5e3a1c'); P(c, dx + 3, H - 17, 10, 17, '#8a5a2b');
+    P(c, dx + 4, H - 15, 8, 6, '#9c6b38'); P(c, dx + 4, H - 8, 8, 6, '#9c6b38'); P(c, dx + 11, H - 9, 1, 1, '#f2d060');
+  },
+  // house from the map sketch: red hip roof, dark stone walls (24 art px per tile)
+  cottage(c, o) {
+    const W = o.w * 24, H = o.h * 24, rb = 50, wx0 = 8, wx1 = W - 8;
+    // walls: dark stone blocks
+    Q(c, wx0, rb - 2, wx1 - wx0, H - rb + 2, '#3b3b41');
+    for (let y = rb, r = 0; y < H - 2; y += 5, r++) {
+      for (let x = wx0 + 1 - (r % 2) * 4; x < wx1 - 1; x += 8) {
+        const a = Math.max(x, wx0 + 1), b = Math.min(x + 7, wx1 - 1);
+        if (b <= a) continue;
+        const t = hash(x, y);
+        Q(c, a, y, b - a, 4, t > 0.7 ? '#5d5d65' : t < 0.2 ? '#4b4b52' : '#55555c');
+        Q(c, a, y, b - a, 1, '#686871');
+      }
+    }
+    Q(c, wx0, H - 3, wx1 - wx0, 3, '#2e2e33');
+    // lit windows
+    for (const x of [18, W - 34]) {
+      Q(c, x - 1, 61, 18, 15, '#2a2a2f'); Q(c, x, 62, 16, 13, '#ffd97a'); Q(c, x, 62, 16, 4, '#fff0b8');
+      Q(c, x + 7, 62, 2, 13, '#2a2a2f'); Q(c, x, 68, 16, 1, '#2a2a2f'); Q(c, x - 2, 76, 20, 2, '#6e6e76');
+    }
+    // door
+    const dx = o.door * 24;
+    Q(c, dx + 3, 69, 18, 27, '#2a2a2f'); Q(c, dx + 4, 70, 16, 26, '#6b4423');
+    for (let x = dx + 7; x < dx + 20; x += 4) Q(c, x, 70, 1, 26, '#57361b');
+    Q(c, dx + 4, 70, 16, 2, '#8a5a30'); Q(c, dx + 17, 83, 2, 2, '#f2d060');
+    Q(c, dx + 1, 94, 22, 2, '#8c8780');
+    // hip roof
+    const top = 2;
+    for (let y = top; y < rb; y++) {
+      const inset = Math.round((rb - y) * 0.75);
+      const a = inset, b = W - inset;
+      Q(c, a, y, b - a, 1, '#5a1a16');
+      if (y > top) {
+        const row = Math.floor((y - top) / 6), shingle = (y - top) % 6 === 5;
+        Q(c, a + 1, y, b - a - 2, 1, shingle ? '#9e2f28' : '#c8413a');
+        if (!shingle) for (let x = a + 2 + (row % 2) * 5; x < b - 2; x += 10) Q(c, x, y, 1, 1, '#a83630');
+        Q(c, a + 1, y, 3, 1, '#e0675f');
+      }
+    }
+    Q(c, 0, rb - 2, W, 2, '#5a1a16'); Q(c, wx0, rb, wx1 - wx0, 3, 'rgba(0,0,0,.35)');
+    // chimney
+    Q(c, W - 40, 6, 9, 16, '#3b3b41'); Q(c, W - 39, 7, 7, 15, '#55555c'); Q(c, W - 41, 5, 11, 3, '#2e2e33');
+  },
+  lab(c, o) {
+    const W = o.w * 16, H = o.h * 16, rh = 32;
+    P(c, 14, 0, 12, 9, '#6b7a86'); P(c, 15, 1, 10, 8, '#b5c2cc'); P(c, 16, 3, 8, 1, '#8a99a6'); P(c, 16, 5, 8, 1, '#8a99a6');
+    P(c, 86, 1, 2, 7, '#555'); P(c, 82, 0, 10, 2, '#9aa'); P(c, 84, 2, 6, 1, '#777');
+    P(c, 0, 6, W, rh - 6, '#7d8790'); P(c, 1, 7, W - 2, rh - 9, '#dfe4e8');
+    for (let y = 12; y < rh - 3; y += 5) P(c, 1, y, W - 2, 1, '#c3cad0');
+    P(c, 1, 7, W - 2, 1, '#ffffff');
+    P(c, 0, rh - 2, W, 2, '#5d666e');
+    P(c, 2, rh, W - 4, H - rh, '#9fb0bc'); P(c, 3, rh, W - 6, H - rh - 2, '#eef3f6');
+    P(c, 3, rh + 3, W - 6, 2, '#4fa3c7');
+    for (const wx of [7, 25, 73, 91]) {
+      P(c, wx, rh + 9, 14, 11, '#6b7a86'); P(c, wx + 1, rh + 10, 12, 9, '#8fd0f2'); P(c, wx + 1, rh + 10, 4, 3, '#d4f0ff'); P(c, wx + 6, rh + 10, 1, 9, '#6b7a86');
+    }
+    const dx = o.door * 16;
+    P(c, dx - 7, rh + 7, 30, 11, '#2b4a6b'); P(c, dx - 6, rh + 8, 28, 9, '#ffffff');
+    c.fillStyle = '#2b4a6b'; c.font = 'bold 24px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('LAB', (dx + 8) * U, (rh + 12.8) * U); c.textAlign = 'left';
+    P(c, dx, H - 22, 16, 22, '#6b7a86'); P(c, dx + 1, H - 21, 6, 21, '#a8dcf5'); P(c, dx + 9, H - 21, 6, 21, '#a8dcf5');
+    P(c, dx + 1, H - 21, 2, 21, '#d8f2ff'); P(c, dx + 9, H - 21, 2, 21, '#d8f2ff'); P(c, dx + 7, H - 21, 2, 21, '#6b7a86');
+  },
+  sign(c) {
+    P(c, 3, 14, 10, 2, 'rgba(0,0,0,.18)');
+    P(c, 7, 9, 2, 7, '#5e3a1c'); P(c, 2, 2, 12, 9, '#5e3a1c'); P(c, 3, 3, 10, 7, '#c99a5b');
+    P(c, 4, 4, 8, 1, '#8a5a2b'); P(c, 4, 6, 6, 1, '#8a5a2b'); P(c, 4, 8, 7, 1, '#8a5a2b');
+  },
+  mailbox(c) {
+    P(c, 4, 14, 8, 2, 'rgba(0,0,0,.18)');
+    P(c, 7, 8, 2, 8, '#555'); P(c, 3, 2, 10, 7, '#8e2a20'); P(c, 3, 2, 10, 6, '#d24a3a'); P(c, 4, 3, 8, 1, '#f07a6a');
+    P(c, 12, 1, 1, 5, '#333'); P(c, 13, 1, 2, 2, '#f2d060');
+  },
+  bed(c) {
+    P(c, 0, 0, 16, 32, '#5e3a1c'); P(c, 1, 1, 14, 6, '#8a5a2b'); P(c, 2, 2, 12, 1, '#a8743f');
+    P(c, 1, 7, 14, 24, '#ffffff'); P(c, 2, 8, 12, 5, '#f0f0f0'); P(c, 2, 13, 12, 1, '#cccccc');
+    P(c, 1, 15, 14, 16, '#4a7bd0'); P(c, 1, 15, 14, 2, '#7aa5ea'); P(c, 1, 29, 14, 2, '#365ea8');
+    P(c, 4, 20, 2, 2, '#7aa5ea'); P(c, 10, 24, 2, 2, '#7aa5ea');
+  },
+  tv(c, o, t) {
+    P(c, 1, 10, 14, 6, '#5e3a1c'); P(c, 2, 11, 12, 4, '#9c6b38'); P(c, 3, 12, 4, 2, '#7a4a24'); P(c, 9, 12, 4, 2, '#7a4a24');
+    P(c, 5, -2, 1, 3, '#444'); P(c, 10, -2, 1, 3, '#444');
+    P(c, 2, 1, 12, 9, '#2a2a2e');
+    P(c, 3, 2, 10, 7, ['#7ac0e8', '#8fd18a', '#e8d27a'][((t / 900) | 0) % 3]);
+    P(c, 3, 2, 3, 2, 'rgba(255,255,255,.4)');
+  },
+  table(c, o) {
+    const W = o.w * 16;
+    P(c, 2, 9, 2, 7, '#5e3a1c'); P(c, W - 4, 9, 2, 7, '#5e3a1c');
+    P(c, 1, 3, W - 2, 8, '#7a4a24'); P(c, 1, 3, W - 2, 6, '#b07040'); P(c, 2, 4, W - 4, 1, '#c98a55');
+    P(c, 5, 4, 7, 4, '#ffffff'); P(c, 6, 5, 5, 2, '#f2b860'); P(c, 7, 5, 2, 1, '#fff6c0');
+    P(c, 20, 3, 4, 4, '#e6e6e6'); P(c, 21, 4, 2, 1, '#7a4a24');
+  },
+  pc(c, o, t) {
+    P(c, 2, 11, 2, 5, '#5e3a1c'); P(c, 28, 11, 2, 5, '#5e3a1c');
+    P(c, 1, 6, 30, 6, '#7a4a24'); P(c, 1, 6, 30, 4, '#b07040');
+    P(c, 9, -1, 14, 8, '#3a3a40'); P(c, 10, 0, 12, 6, ((t / 500) | 0) % 2 ? '#4fd0a0' : '#45c090'); P(c, 15, 7, 2, 1, '#3a3a40');
+    P(c, 11, 1, 6, 1, '#d8fff0'); P(c, 11, 3, 8, 1, '#d8fff0');
+    P(c, 11, 8, 10, 1, '#dddddd');
+  },
+  plant(c) {
+    P(c, 4, 14, 8, 2, 'rgba(0,0,0,.18)');
+    P(c, 5, 10, 6, 6, '#a0522d'); P(c, 4, 10, 8, 2, '#cf7a4c');
+    P(c, 2, 5, 5, 4, '#2e8b3d'); P(c, 9, 5, 5, 4, '#2e8b3d'); P(c, 4, 3, 8, 7, '#3a9a4a'); P(c, 6, 0, 4, 5, '#4cb05a'); P(c, 7, 1, 1, 2, '#8fdc98');
+  },
+  bookshelf(c) {
+    P(c, 0, 0, 16, 32, '#4a2c14'); P(c, 1, 1, 14, 30, '#7a4a24');
+    const cols = ['#d24a3a', '#3a74d2', '#e8c040', '#3a9a5a', '#a04a8a', '#e07a30'];
+    let k = 0;
+    for (const y0 of [2, 12, 22]) {
+      P(c, 1, y0 + 8, 14, 2, '#4a2c14');
+      for (let x = 2; x < 14; x += 2) { const h = 6 + ((x + y0) % 3 === 0 ? 0 : 2); P(c, x, y0 + 8 - h, 2, h, cols[k++ % cols.length]); }
+    }
+  },
+  window(c, o) {
+    const W = o.w * 16;
+    P(c, 2, 3, W - 4, 10, '#ffffff'); P(c, 3, 4, W - 6, 8, '#9ad4f5'); P(c, 3, 4, W - 6, 2, '#c8ecff');
+    P(c, W / 2 - 1, 4, 2, 8, '#ffffff');
+    if (o.curtain) { P(c, 1, 2, 4, 12, o.curtain); P(c, W - 5, 2, 4, 12, o.curtain); P(c, 1, 2, W - 2, 2, o.curtain); }
+  },
+  rug(c, o) {
+    const W = o.w * 16, H = o.h * 16;
+    P(c, 1, 1, W - 2, H - 2, '#7a2a40'); P(c, 2, 2, W - 4, H - 4, '#c0506e'); P(c, 5, 5, W - 10, H - 10, '#e7a6b8'); P(c, 7, 7, W - 14, H - 14, '#c0506e');
+  },
+  machine(c, o, t) {
+    P(c, 0, 0, 32, 32, '#3a4550'); P(c, 1, 1, 30, 30, '#8a99a6'); P(c, 1, 1, 30, 2, '#b5c2cc');
+    P(c, 4, 4, 24, 11, '#16242a');
+    for (let i = 0; i < 22; i++) { const y = 9 + Math.round(Math.sin(i * 0.7 + t / 250) * 3); P(c, 5 + i, y, 1, 1, '#4fe08a'); }
+    const blink = ((t / 400) | 0) % 3;
+    ['#e04a4a', '#e8c040', '#4ad06a'].forEach((col, i) => P(c, 5 + i * 5, 19, 3, 3, blink === i ? col : '#556'));
+    for (let y = 24; y < 30; y += 2) P(c, 4, y, 24, 1, '#6b7a86');
+    P(c, 22, 18, 6, 4, '#556'); P(c, 23, 19, 4, 2, '#9ad4f5');
+  },
+  capsules(c, o, t) {
+    P(c, 2, 12, 3, 4, '#555'); P(c, 43, 12, 3, 4, '#555');
+    P(c, 0, 3, 48, 11, '#6b7a86'); P(c, 1, 3, 46, 8, '#dfe7ec'); P(c, 1, 3, 46, 1, '#ffffff');
+    for (const cx of [8, 24, 40]) {
+      P(c, cx - 4, 5, 8, 4, '#9aa8b3'); P(c, cx - 3, 6, 6, 2, '#4a5560');
+      P(c, cx - 4, -3, 8, 8, 'rgba(160,215,250,.35)'); P(c, cx - 3, -4, 6, 1, 'rgba(160,215,250,.5)');
+      P(c, cx - 3, -2, 1, 4, 'rgba(255,255,255,.75)');
+      P(c, cx - 1, 9, 2, 1, ((t / 600) | 0) % 2 ? '#e04a4a' : '#7a3030'); // empty -> red light
+    }
+  },
+  labdesk(c, o) {
+    P(c, 2, 11, 2, 5, '#556'); P(c, 28, 11, 2, 5, '#556');
+    P(c, 1, 5, 30, 7, '#7a8a96'); P(c, 1, 5, 30, 4, '#dfe7ec');
+    if (o.variant === 1) {
+      P(c, 18, -2, 3, 9, '#333'); P(c, 15, 5, 8, 2, '#333'); P(c, 19, -3, 6, 2, '#555'); P(c, 23, 0, 2, 4, '#444');
+      P(c, 5, 4, 3, 3, '#8fd18a'); P(c, 9, 4, 3, 3, '#e8a0d0');
+    } else {
+      P(c, 4, 3, 7, 5, '#ffffff'); P(c, 5, 4, 5, 1, '#999'); P(c, 5, 6, 4, 1, '#999');
+      P(c, 13, 2, 7, 6, '#f4f4e4'); P(c, 14, 3, 5, 1, '#999'); P(c, 14, 5, 4, 1, '#999');
+      P(c, 23, 3, 2, 5, '#e04a4a');
+    }
+  },
+};
+
+// ================================================================
+//  CHARACTERS
+// ================================================================
+const PAL = {
+  player: { hair: '#3b2a1e', shirt: '#d6392f', pants: '#2f4a8a', cap: '#d6392f', brim: '#9e2620' },
+  mom:    { hair: '#8a4a22', shirt: '#e88fb0', pants: '#6a4a8a', long: true },
+  prof:   { hair: '#d4d4d4', shirt: '#5a8a5a', coat: '#f6f6f6', pants: '#5a4a3a' },
+  aide:   { hair: '#2a2a2a', shirt: '#4a6aa0', coat: '#f6f6f6', pants: '#333a4a' },
+  aide2:  { hair: '#b04a2a', shirt: '#a04a8a', coat: '#f6f6f6', pants: '#333a4a', long: true },
+  kid:    { hair: '#e0b040', shirt: '#3a9a5a', pants: '#5a4a3a', cap: '#3a9a5a', brim: '#2a6a3a' },
+  girl:   { hair: '#4a2a6a', shirt: '#f0a030', pants: '#2f4a8a', long: true },
+};
+function drawPerson(c, D, step, o) {
+  const skin = '#f5c9a0', shoe = '#2a2a2a', eye = '#222';
+  // legs
+  if (D < 2) {
+    const l = step === 1 ? -1 : 0, r = step === 2 ? -1 : 0;
+    P(c, 5, 12 + l, 2, 3, o.pants); P(c, 9, 12 + r, 2, 3, o.pants);
+    P(c, 5, 15 + l, 2, 1, shoe); P(c, 9, 15 + r, 2, 1, shoe);
+  } else if (step === 0) {
+    P(c, 6, 12, 4, 3, o.pants); P(c, 6, 15, 4, 1, shoe);
+  } else {
+    P(c, 4, 12, 3, 3, o.pants); P(c, 9, 12, 3, 3, o.pants); P(c, 4, 15, 3, 1, shoe); P(c, 9, 15, 3, 1, shoe);
+  }
+  // body
+  const outer = o.coat || o.shirt;
+  P(c, 4, 8, 8, 5, o.shirt);
+  if (o.coat) { P(c, 4, 8, 8, 6, o.coat); if (D === 0) P(c, 7, 8, 2, 4, o.shirt); }
+  // arms
+  if (D < 2) { P(c, 3, 8, 1, 4, outer); P(c, 12, 8, 1, 4, outer); P(c, 3, 12, 1, 1, skin); P(c, 12, 12, 1, 1, skin); }
+  else { const sw = step === 1 ? -1 : step === 2 ? 1 : 0; const ax = 7 + sw; P(c, ax, 9, 2, 3, outer); P(c, ax, 12, 2, 1, skin); }
+  // head
+  P(c, 4, 2, 8, 6, skin);
+  const h = o.hair;
+  if (D === 0) {
+    P(c, 4, 1, 8, 2, h); P(c, 4, 3, 1, 2, h); P(c, 11, 3, 1, 2, h);
+    P(c, 6, 5, 1, 2, eye); P(c, 9, 5, 1, 2, eye);
+    if (o.long) { P(c, 3, 3, 1, 6, h); P(c, 12, 3, 1, 6, h); }
+  } else if (D === 1) {
+    P(c, 4, 1, 8, 7, h); if (o.long) P(c, 4, 8, 8, 2, h);
+  } else if (D === 2) {
+    P(c, 4, 1, 8, 2, h); P(c, 8, 3, 4, 4, h); P(c, 5, 5, 1, 2, eye); if (o.long) P(c, 9, 7, 3, 3, h);
+  } else {
+    P(c, 4, 1, 8, 2, h); P(c, 4, 3, 4, 4, h); P(c, 10, 5, 1, 2, eye); if (o.long) P(c, 4, 7, 3, 3, h);
+  }
+  if (o.cap) {
+    P(c, 4, 0, 8, 3, o.cap);
+    if (D === 0) { P(c, 4, 3, 8, 1, o.brim); P(c, 7, 1, 2, 1, '#ffffff'); }
+    else if (D === 2) P(c, 2, 3, 4, 1, o.brim);
+    else if (D === 3) P(c, 10, 3, 4, 1, o.brim);
+  }
+}
+// Player sprite sheet: 16x16 frames, columns = stand / step A / step B, rows = down / up / left / right
+const PLAYER_PAL = {
+  a: '#1e1a2e', b: '#8a5530', c: '#6b3e1f', d: '#4a2a16', e: '#5fae3c', f: '#9ad868', g: '#f5c9a0',
+  h: '#d9a27a', i: '#f6f2e4', j: '#e2b22c', k: '#d6cdb4', l: '#3a6ad0', m: '#9a6634',
+};
+const PLAYER_SHEET = [
+  '......aaaa............aaaa............aaaa......',
+  '.....abbbba..........abbbba..........abbbba.....',
+  '....aaccccaa........aaccccaa........aaccccaa....',
+  '...addbddbdda......addbddbdda......addbddbdda...',
+  '..addbddbddbda....addbddbddbda....addbddbddbda..',
+  '..aefefefefefa....aefefefefefa....aefefefefefa..',
+  '..accggggggcca....accggggggcca....accggggggcca..',
+  '..acgaggggagca....acgaggggagca....acgaggggagca..',
+  '...agaggggaga......agaggggaga......agaggggaga...',
+  '...ahggggggha......ahggggggha......ahggggggha...',
+  '..aaiiiiiiiiaa....aaiiiiiiiiaa....aaiiiiiiiiaa..',
+  '..aiajiiiijaia....aiajiiiijaia....aiajiiiijaia..',
+  '..agajkiikjaga....agajkiikjaga....agajkiikjaga..',
+  '...aallllllaa......aallllllaa......aallllllaa...',
+  '....aggaagga........aggaamma........ammaagga....',
+  '....ammaamma........amma................amma....',
+  '......aaaa............aaaa............aaaa......',
+  '.....abbbba..........abbbba..........abbbba.....',
+  '....aaccccaa........aaccccaa........aaccccaa....',
+  '...addbddbdda......addbddbdda......addbddbdda...',
+  '..addbddbddbda....addbddbddbda....addbddbddbda..',
+  '..aefefefefefa....aefefefefefa....aefefefefefa..',
+  '..acccccccccca....acccccccccca....acccccccccca..',
+  '..acccccccccca....acccccccccca....acccccccccca..',
+  '...acccccccca......acccccccca......acccccccca...',
+  '....acccccca........acccccca........acccccca....',
+  '..aaiiiiiiiiaa....aaiiiiiiiiaa....aaiiiiiiiiaa..',
+  '..aiajjjjjjaia....aiajjjjjjaia....aiajjjjjjaia..',
+  '..agakiiiikaga....agakiiiikaga....agakiiiikaga..',
+  '...aalkkkklaa......aalkkkklaa......aalkkkklaa...',
+  '....aggaagga........aggaamma........ammaagga....',
+  '....ammaamma........amma................amma....',
+  '........aa..............aa..............aa......',
+  '.......abba............abba............abba.....',
+  '.....aaaaaaaa........aaaaaaaa........aaaaaaaa...',
+  '....adbddbddba......adbddbddba......adbddbddba..',
+  '...adbddbddbda.....adbddbddbda.....adbddbddbda..',
+  '...afefefefefa.....afefefefefa.....afefefefefa..',
+  '...aggggccccca.....aggggccccca.....aggggccccca..',
+  '...agagggcccca.....agagggcccca.....agagggcccca..',
+  '..aggaggggccca....aggaggggccca....aggaggggccca..',
+  '...aagggggcca......aagggggcca......aagggggcca...',
+  '....aaiiiiiaa.......aaiiiiiaa.......aaiiiiiaa...',
+  '....aiiiiaiia.......aiiiiaiia.......aiiiiaiia...',
+  '....aiigiaika......agiiiiaika.......aiiiagika...',
+  '....aallllaa........aallllaa........aallllaa....',
+  '.....agggga.........aggaagga........aggaagga....',
+  '.....ammmma........amma..amma.......amma.amma...',
+  '......aa..............aa..............aa........',
+  '.....abba............abba............abba.......',
+  '...aaaaaaaa........aaaaaaaa........aaaaaaaa.....',
+  '..abddbddbda......abddbddbda......abddbddbda....',
+  '..addbddbddba.....addbddbddba.....addbddbddba...',
+  '..aefefefefea.....aefefefefea.....aefefefefea...',
+  '..acccccgggga.....acccccgggga.....acccccgggga...',
+  '..accccgggaga.....accccgggaga.....accccgggaga...',
+  '..acccggggagga....acccggggagga....acccggggagga..',
+  '...accgggggaa......accgggggaa......accgggggaa...',
+  '...aaiiiiiaa.......aaiiiiiaa.......aaiiiiiaa....',
+  '...aiiaiiiia.......aiiaiiiia.......aiiaiiiia....',
+  '...akiaigiia.......akiaiiiiga......akigaiiia....',
+  '....aallllaa........aallllaa........aallllaa....',
+  '.....agggga.........aggaagga........aggaagga....',
+  '.....ammmma........amma..amma......amma.amma....',
+];
+function drawSheetFrame(c, dir, step) {
+  for (let y = 0; y < 16; y++) {
+    const row = PLAYER_SHEET[dir * 16 + y];
+    for (let x = 0; x < 16; x++) { const ch = row[step * 16 + x]; if (ch !== '.') P(c, x, y, 1, 1, PLAYER_PAL[ch]); }
+  }
+}
+
+const sprCache = {};
+function sprite(name, dir, step) {
+  const key = name + dir + step;
+  if (sprCache[key]) return sprCache[key];
+  if (name === 'player') // the sheet already has its own dark outline
+    return sprCache[key] = mk(54, 54, c => { c.translate(3, 3); drawSheetFrame(c, dir, step); });
+  const base = mk(54, 54, c => { c.translate(3, 3); drawPerson(c, dir, step, PAL[name]); });
+  const sil = mk(54, 54, c => { c.drawImage(base, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1b1b26'; c.fillRect(0, 0, 54, 54); });
+  return sprCache[key] = mk(54, 54, c => { for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) c.drawImage(sil, dx, dy); c.drawImage(base, 0, 0); });
+}
+
+// ================================================================
+//  GAME STATE
+// ================================================================
+const state = {
+  title: true,
+  metProf: false,
+  objective: '',
+  intro: -1,
+  banner: null,
+  hintT: 0,
+};
+const MESSAGE = [
+  { name: 'NEW MESSAGE', text: 'From: Professor Kuusi' },
+  { name: 'NEW MESSAGE', text: '"Go to professor\'s lab to get your starter!"' },
+];
+
+// ================================================================
+//  MAPS
+// ================================================================
+const grid = (w, h, ch) => Array.from({ length: h }, () => Array(w).fill(ch));
+const fill = (g, x, y, w, h, ch) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j][i] = ch; };
+const maps = {};
+
+// ---- Pebble Town ----
+(() => {
+  // Layout follows karta.png: grey rocky ground, house bottom-left,
+  // LAB top-right, a winding path between them, grass tufts around.
+  const W = 26, H = 22, g = grid(W, H, 'r');
+  fill(g, 0, 0, W, 1, 'R'); fill(g, 0, H - 1, W, 1, 'R'); fill(g, 0, 0, 1, H, 'R'); fill(g, W - 1, 0, 1, H, 'R');
+  for (const [x, y] of [[1, 1], [2, 1], [1, 2], [23, 1], [24, 1], [24, 2], [1, 19], [1, 20], [2, 20], [24, 19], [23, 20], [24, 20], [12, 1], [13, 1], [24, 10], [24, 11]]) g[y][x] = 'R';
+  // winding path: house door -> down -> right -> curving up to the lab door
+  const carve = pts => {
+    let [x, y] = pts[0]; g[y][x] = 'q';
+    for (const [tx, ty] of pts.slice(1)) {
+      while (x !== tx || y !== ty) {
+        if (Math.abs(tx - x) >= Math.abs(ty - y)) x += Math.sign(tx - x); else y += Math.sign(ty - y);
+        g[y][x] = 'q';
+      }
+    }
+  };
+  carve([[4, 14], [4, 17], [9, 17], [11, 15], [13, 12], [17, 11], [19, 10], [19, 9]]);
+  carve([[6, 17], [6, 21]]); // south exit
+  for (const [x, y] of [[2, 4], [3, 5], [4, 4], [3, 3], [10, 6], [11, 5], [12, 5], [10, 4], [21, 17], [22, 18], [23, 17], [14, 18], [15, 19], [14, 19], [2, 17], [2, 18], [3, 19], [8, 9], [21, 13], [16, 15], [9, 20]])
+    if (g[y][x] === 'r') g[y][x] = 'v';
+  for (const [x, y] of [[8, 3], [15, 16], [22, 14], [3, 8], [20, 19], [13, 8]]) g[y][x] = 'k';
+  maps.town = {
+    id: 'town', name: 'PEBBLE TOWN', w: W, h: H, g,
+    objects: [
+      { type: 'cottage', x: 2, y: 11, w: 5, h: 4, door: 2 },
+      { type: 'lab', x: 16, y: 5, w: 7, h: 5, door: 3 },
+      { type: 'mailbox', x: 3, y: 15, text: "Your mailbox. It's empty... the Professor sent a phone message instead." },
+      { type: 'sign', x: 8, y: 16, text: ['PEBBLE TOWN', 'A rocky little town at the edge of the Mega Mines.'] },
+      { type: 'sign', x: 21, y: 10, text: ["PROF. KUUSI'S CREATURE LAB", 'Research on the creatures of the Mega Mines.'] },
+    ],
+    npcs: [
+      { x: 6, y: 20, dir: 1, pal: 'kid', name: 'BOY',
+        talk: () => state.metProf
+          ? ["No starter yet? Then I still can't let you pass. Sorry!"]
+          : ["Whoa, wait! The road south leads to the Mega Mines.", "It's way too dangerous without a partner creature. Go see Professor Kuusi first!"] },
+      { x: 12, y: 9, dir: 0, pal: 'girl', name: 'GIRL',
+        talk: () => ["Professor Kuusi's lab is the white building up there. Just follow the path!"] },
+    ],
+    warps: [
+      { x: 4, y: 14, to: 'house', tx: 5, ty: 7, dir: 1 },
+      { x: 19, y: 9, to: 'lab', tx: 6, ty: 10, dir: 1 },
+    ],
+  };
+})();
+
+// ---- Player's house ----
+(() => {
+  const W = 11, H = 9, g = grid(W, H, 'o');
+  fill(g, 0, 0, W, 2, 'W'); g[8][5] = 'm';
+  maps.house = {
+    id: 'house', name: 'YOUR HOUSE', w: W, h: H, g,
+    objects: [
+      { type: 'window', x: 2, y: 0, w: 2, h: 1, layer: 'floor', curtain: '#6aa0e0' },
+      { type: 'window', x: 6, y: 0, w: 2, h: 1, layer: 'floor', curtain: '#6aa0e0' },
+      { type: 'rug', x: 4, y: 5, w: 3, h: 2, layer: 'floor' },
+      { type: 'bed', x: 1, y: 2, w: 1, h: 2, text: "Your bed. It's still warm." },
+      { type: 'bookshelf', x: 9, y: 0, w: 1, h: 2, text: 'Books about wild creatures... and a few comics.' },
+      { type: 'pc', x: 3, y: 2, w: 2, h: 1, text: "Your PC. The Professor's message is still on the screen." },
+      { type: 'tv', x: 7, y: 2, w: 1, h: 1, text: 'A nature show about wild creatures is on. They look so cool!' },
+      { type: 'table', x: 7, y: 5, w: 2, h: 1, text: 'Mom made pancakes. They smell great!' },
+      { type: 'plant', x: 10, y: 2, w: 1, h: 1, text: 'A leafy house plant.' },
+      { type: 'plant', x: 0, y: 7, w: 1, h: 1, text: 'A leafy house plant.' },
+    ],
+    npcs: [
+      { x: 9, y: 5, dir: 2, pal: 'mom', name: 'MOM',
+        talk: () => state.metProf
+          ? ["No starter yet? Good things take time, sweetie.", 'Have a pancake while you wait!']
+          : ['Good morning, sweetie! A message from Professor Kuusi?', 'The lab is the white building up the path. Go on, hurry!'] },
+    ],
+    warps: [{ x: 5, y: 8, to: 'town', tx: 4, ty: 15, dir: 0 }],
+  };
+})();
+
+// ---- Professor's Lab ----
+(() => {
+  const W = 13, H = 12, g = grid(W, H, 'l');
+  fill(g, 0, 0, W, 2, 'L'); g[11][6] = 'M';
+  const capsuleText = () => state.metProf
+    ? ['Three empty capsule stands.', 'The starters will be placed here once they are ready!']
+    : ['Three capsule stands with glass domes...', "...but they're all empty?"];
+  maps.lab = {
+    id: 'lab', name: "PROF. KUUSI'S LAB", w: W, h: H, g,
+    objects: [
+      { type: 'bookshelf', x: 0, y: 0, w: 1, h: 2, text: 'Thick books: "Creatures of the Mega Mines, Vol. 1-12".' },
+      { type: 'bookshelf', x: 1, y: 0, w: 1, h: 2, text: 'Research papers stacked to the ceiling.' },
+      { type: 'bookshelf', x: 2, y: 0, w: 1, h: 2, text: 'A book titled "Raising Your First Partner".' },
+      { type: 'window', x: 4, y: 0, w: 2, h: 1, layer: 'floor' },
+      { type: 'window', x: 7, y: 0, w: 2, h: 1, layer: 'floor' },
+      { type: 'machine', x: 9, y: 0, w: 2, h: 2, text: ['A huge machine. It hums and beeps softly...', 'The screen says: STARTER PROJECT - LOADING...'] },
+      { type: 'bookshelf', x: 11, y: 0, w: 1, h: 2, text: 'Notes about strange crystals found deep in the mines.' },
+      { type: 'bookshelf', x: 12, y: 0, w: 1, h: 2, text: 'An old photo of the Professor as a young trainer.' },
+      { type: 'capsules', x: 5, y: 4, w: 3, h: 1, counter: true, text: capsuleText },
+      { type: 'labdesk', x: 1, y: 8, w: 2, h: 1, variant: 0, text: 'Research notes: "Starter project - 90% complete."' },
+      { type: 'labdesk', x: 10, y: 8, w: 2, h: 1, variant: 1, text: 'A microscope and some glowing samples.' },
+      { type: 'plant', x: 0, y: 2, w: 1, h: 1, text: 'A well-watered lab plant.' },
+      { type: 'plant', x: 12, y: 2, w: 1, h: 1, text: 'A well-watered lab plant.' },
+      { type: 'plant', x: 0, y: 10, w: 1, h: 1, text: 'A well-watered lab plant.' },
+      { type: 'plant', x: 12, y: 10, w: 1, h: 1, text: 'A well-watered lab plant.' },
+    ],
+    npcs: [
+      { x: 6, y: 3, dir: 0, pal: 'prof', name: 'PROF. KUUSI', talk: profTalk },
+      { x: 2, y: 6, dir: 3, pal: 'aide', name: 'AIDE',
+        talk: () => ['The Professor has been working on the starter project all night!'] },
+      { x: 10, y: 6, dir: 2, pal: 'aide2', name: 'AIDE',
+        talk: () => ["Please don't touch the big machine. It's calibrating something important."] },
+    ],
+    warps: [{ x: 6, y: 11, to: 'town', tx: 19, ty: 10, dir: 0 }],
+  };
+})();
+
+function profTalk() {
+  if (state.metProf) return ['The starters are almost ready! Just a little longer...', 'Explore the town in the meantime!'];
+  return {
+    pages: [
+      'Ah, there you are! Welcome to my laboratory!',
+      "I'm Professor Kuusi. I study the creatures living in the forests and the Mega Mines.",
+      "I called you here because it's time for you to get your very first partner - your starter!",
+      'They will rest in those capsules on the table...',
+      "...but, ahem... they aren't quite ready yet!",
+      'Come back a little later. Your adventure is about to begin!',
+    ],
+    onEnd: () => { state.metProf = true; state.objective = 'Wait for the starters (coming soon!)'; },
+  };
+}
+
+// build occupancy grids
+for (const m of Object.values(maps)) {
+  m.occ = grid(m.w, m.h, null);
+  for (const o of m.objects) {
+    o.w = o.w || 1; o.h = o.h || 1;
+    if (o.layer === 'floor') continue;
+    for (let j = o.y; j < o.y + o.h; j++) for (let i = o.x; i < o.x + o.w; i++) if (j >= 0 && j < m.h && i >= 0 && i < m.w) m.occ[j][i] = o;
+  }
+}
+
+// ================================================================
+//  PLAYER / MOVEMENT
+// ================================================================
+let cur = maps.house;
+const player = { x: 2, y: 3, dir: 0, moving: false, prog: 0, tx: 0, ty: 0, toggle: false, turnT: 0, justArrived: false };
+const DIRS = [[0, 1], [0, -1], [-1, 0], [1, 0]];
+const SPEED = 1 / 13;
+
+const warpAt = (m, x, y) => m.warps.find(w => w.x === x && w.y === y);
+const npcAt = (m, x, y) => m.npcs.find(n => n.x === x && n.y === y);
+function walkable(m, x, y) {
+  if (x < 0 || y < 0 || x >= m.w || y >= m.h) return false;
+  if (warpAt(m, x, y)) return true;
+  if (SOLID_TILES.has(m.g[y][x])) return false;
+  if (m.occ[y][x]) return false;
+  if (npcAt(m, x, y)) return false;
+  return true;
+}
+
+// ================================================================
+//  INPUT
+// ================================================================
+const held = {}, pressed = {}, dirStack = [];
+const DIRKEY = { arrowdown: 0, s: 0, arrowup: 1, w: 1, arrowleft: 2, a: 2, arrowright: 3, d: 3 };
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+  if (!held[k]) pressed[k] = true;
+  held[k] = true;
+  if (k in DIRKEY && !dirStack.includes(k)) dirStack.push(k);
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase(); held[k] = false;
+  const i = dirStack.indexOf(k); if (i >= 0) dirStack.splice(i, 1);
+});
+addEventListener('blur', () => { for (const k in held) held[k] = false; dirStack.length = 0; });
+cv.addEventListener('pointerdown', () => cv.focus());
+const actionPressed = () => pressed['z'] || pressed[' '] || pressed['enter'];
+let tapDir = -1; // remembers a quick tap that was released before the next frame
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (k in DIRKEY) tapDir = DIRKEY[k]; });
+const heldDir = () => dirStack.length ? DIRKEY[dirStack[dirStack.length - 1]] : tapDir;
+
+// ================================================================
+//  DIALOG
+// ================================================================
+let dialog = null;
+function say(list, onEnd, defName) {
+  if (!Array.isArray(list)) list = [list];
+  const pages = list.map(p => typeof p === 'string' ? { name: defName || '', text: p } : p);
+  dialog = { pages, i: 0, shown: 0, onEnd };
+}
+
+// ================================================================
+//  TRANSITIONS
+// ================================================================
+let fade = null;
+function startWarp(w) { fade = { phase: 'out', t: 0, warp: w }; }
+function doWarp(w) {
+  const prev = cur;
+  cur = maps[w.to];
+  player.x = w.tx; player.y = w.ty; player.dir = w.dir; player.moving = false; player.prog = 0;
+  if (prev !== cur) state.banner = { text: cur.name, t: 0 };
+}
+
+// ================================================================
+//  UPDATE
+// ================================================================
+function interact() {
+  const [dx, dy] = DIRS[player.dir];
+  const fx = player.x + dx, fy = player.y + dy;
+  if (fx < 0 || fy < 0 || fx >= cur.w || fy >= cur.h) return;
+  const front = cur.occ[fy][fx];
+  const n = npcAt(cur, fx, fy) || (front && front.counter ? npcAt(cur, fx + dx, fy + dy) : null);
+  if (n) {
+    n.dir = [1, 0, 3, 2][player.dir];
+    const r = n.talk();
+    if (Array.isArray(r)) say(r, null, n.name); else say(r.pages, r.onEnd, n.name);
+    return;
+  }
+  const o = cur.occ[fy][fx];
+  if (o) {
+    if (o.doorText && fx === o.x + o.door && fy === o.y + o.h - 1) return say(o.doorText);
+    if (o.text) return say(typeof o.text === 'function' ? o.text() : o.text);
+    return;
+  }
+  if (cur.g[fy][fx] === 'w') say('The pond water is clear and calm.');
+}
+
+function update() {
+  state.hintT++;
+  if (state.banner) { state.banner.t++; if (state.banner.t > 170) state.banner = null; }
+
+  if (state.title) {
+    if (actionPressed()) { state.title = false; fade = { phase: 'in', t: 0 }; state.intro = 50; state.banner = { text: cur.name, t: 0 }; }
+    return;
+  }
+  if (fade) {
+    fade.t += 1 / 16;
+    if (fade.t >= 1) {
+      if (fade.phase === 'out') { doWarp(fade.warp); fade = { phase: 'in', t: 0 }; }
+      else fade = null;
+    }
+    return;
+  }
+  if (dialog) {
+    const len = dialog.pages[dialog.i].text.length;
+    if (actionPressed()) {
+      if (dialog.shown < len) dialog.shown = len;
+      else if (++dialog.i >= dialog.pages.length) { const cb = dialog.onEnd; dialog = null; cb && cb(); }
+      else dialog.shown = 0;
+    } else dialog.shown = Math.min(len, dialog.shown + 1.2);
+    return;
+  }
+  if (state.intro > 0 && --state.intro === 0) {
+    say([{ name: 'PHONE', text: '*Bzzzt! Bzzzt!* Your phone is buzzing...' }, ...MESSAGE],
+      () => { state.objective = "Go to Professor Kuusi's lab"; });
+    return;
+  }
+
+  player.justArrived = false;
+  if (player.moving) {
+    player.prog += SPEED;
+    if (player.prog >= 1) {
+      player.moving = false; player.prog = 0; player.x = player.tx; player.y = player.ty;
+      const w = warpAt(cur, player.x, player.y);
+      if (w) { startWarp(w); return; }
+      player.justArrived = true;
+    } else return;
+  }
+
+  const d = heldDir();
+  tapDir = -1;
+  if (d >= 0) {
+    if (d !== player.dir && !player.justArrived && player.turnT === 0) { player.dir = d; player.turnT = 6; }
+    else if (player.turnT === 0 || player.justArrived) {
+      player.dir = d;
+      const nx = player.x + DIRS[d][0], ny = player.y + DIRS[d][1];
+      if (walkable(cur, nx, ny)) { player.moving = true; player.prog = 0; player.tx = nx; player.ty = ny; player.toggle = !player.toggle; }
+    }
+  }
+  if (player.turnT > 0) player.turnT--;
+  if (actionPressed()) interact();
+  if (pressed['m'] && state.objective) say(MESSAGE);
+}
+
+// ================================================================
+//  RENDER
+// ================================================================
+function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
+function wrap(text, maxW) {
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  lines.push(line); return lines;
+}
+function playerPix() {
+  const k = player.moving ? player.prog : 0;
+  return { x: (player.x + (player.tx - player.x) * k) * TS, y: (player.y + (player.ty - player.y) * k) * TS };
+}
+function drawChar(palName, dir, step, sx, sy) {
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.beginPath(); ctx.ellipse(sx + 24, sy + 45, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(sprite(palName, dir, step), sx - 3, sy - 6);
+}
+
+function render(t) {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, CW, CH);
+  if (state.title) return drawTitle(t);
+
+  const m = cur, pp = playerPix();
+  const mw = m.w * TS, mh = m.h * TS;
+  const camX = Math.round(mw <= CW ? (mw - CW) / 2 : clamp(pp.x + 24 - CW / 2, 0, mw - CW));
+  const camY = Math.round(mh <= CH ? (mh - CH) / 2 : clamp(pp.y + 24 - CH / 2, 0, mh - CH));
+
+  const x0 = Math.max(0, Math.floor(camX / TS)), x1 = Math.min(m.w - 1, Math.floor((camX + CW) / TS));
+  const y0 = Math.max(0, Math.floor(camY / TS)), y1 = Math.min(m.h - 1, Math.floor((camY + CH) / TS));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const img = tileImg(m, x, y, t); if (!img) continue;
+    const sx = x * TS - camX, sy = y * TS - camY;
+    ctx.drawImage(img, sx, sy);
+    if (m.g[y][x] === 'w' && y > 0 && m.g[y - 1][x] !== 'w') { ctx.fillStyle = '#2f6fae'; ctx.fillRect(sx, sy, TS, 6); }
+  }
+
+  const drawObj = o => { ctx.save(); ctx.translate(o.x * TS - camX, o.y * TS - camY); OBJ[o.type](ctx, o, t); ctx.restore(); };
+  for (const o of m.objects) if (o.layer === 'floor') drawObj(o);
+
+  const list = [];
+  for (const o of m.objects) if (o.layer !== 'floor') list.push({ z: o.y + o.h - 0.01, f: () => drawObj(o) });
+  for (const n of m.npcs) list.push({ z: n.y + 1, f: () => drawChar(n.pal, n.dir, 0, n.x * TS - camX, n.y * TS - camY) });
+  const step = player.moving && player.prog > 0.15 && player.prog < 0.65 ? (player.toggle ? 1 : 2) : 0;
+  list.push({ z: pp.y / TS + 1 + 0.005, f: () => drawChar('player', player.dir, step, Math.round(pp.x - camX), Math.round(pp.y - camY)) });
+  list.sort((a, b) => a.z - b.z).forEach(d => d.f());
+
+  drawHUD(t);
+  if (dialog) drawDialog(t);
+  if (fade) { ctx.fillStyle = `rgba(0,0,0,${fade.phase === 'out' ? fade.t : 1 - fade.t})`; ctx.fillRect(0, 0, CW, CH); }
+}
+
+function panel(x, y, w, h) {
+  rr(x, y, w, h, 8); ctx.fillStyle = 'rgba(18,22,38,.82)'; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#e8edf5'; ctx.stroke();
+}
+
+function drawHUD(t) {
+  ctx.textBaseline = 'middle';
+  if (state.banner) {
+    const b = state.banner, k = Math.min(1, b.t / 15, (170 - b.t) / 15);
+    ctx.font = 'bold 20px ' + FONT;
+    const w = ctx.measureText(b.text).width + 36;
+    const y = -50 + 62 * k;
+    panel(12, y, w, 40);
+    ctx.fillStyle = '#fff'; ctx.fillText(b.text, 30, y + 21);
+  }
+  if (state.objective) {
+    ctx.font = 'bold 15px ' + FONT;
+    const txt = '★ ' + state.objective;
+    const w = ctx.measureText(txt).width + 26;
+    panel(CW - w - 12, 12, w, 34);
+    ctx.fillStyle = '#ffe28a'; ctx.fillText(txt, CW - w + 1, 30);
+    ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.textAlign = 'right'; ctx.fillText('[M] read message', CW - 16, 58); ctx.textAlign = 'left';
+  }
+  if (!dialog && state.hintT < 60 * 14) {
+    ctx.font = 'bold 14px ' + FONT;
+    const txt = 'Arrows/WASD: move   Z/Space/Enter: talk & check';
+    const w = ctx.measureText(txt).width + 24;
+    panel((CW - w) / 2, CH - 44, w, 32);
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, (CW - w) / 2 + 12, CH - 27);
+  }
+}
+
+function drawDialog(t) {
+  const x = 12, y = CH - 136, w = CW - 24, h = 124;
+  const pg = dialog.pages[dialog.i];
+  rr(x, y, w, h, 10); ctx.fillStyle = '#fdfdfb'; ctx.fill();
+  ctx.lineWidth = 6; ctx.strokeStyle = '#2b2f45'; ctx.stroke();
+  rr(x + 7, y + 7, w - 14, h - 14, 6); ctx.lineWidth = 2; ctx.strokeStyle = '#8fa0c8'; ctx.stroke();
+
+  if (pg.name) {
+    ctx.font = 'bold 17px ' + FONT;
+    const nw = ctx.measureText(pg.name).width + 28;
+    rr(x + 18, y - 30, nw, 34, 6); ctx.fillStyle = pg.name === 'NEW MESSAGE' || pg.name === 'PHONE' ? '#c0392b' : '#2b2f45'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(pg.name, x + 32, y - 12);
+  }
+
+  ctx.font = 'bold 21px ' + FONT; ctx.fillStyle = '#23263a'; ctx.textBaseline = 'top';
+  const lines = wrap(pg.text, w - 60);
+  let budget = Math.floor(dialog.shown);
+  lines.forEach((ln, i) => {
+    if (budget <= 0) return;
+    ctx.fillText(ln.slice(0, budget), x + 28, y + 24 + i * 30);
+    budget -= ln.length + 1;
+  });
+  if (dialog.shown >= pg.text.length && ((t / 350) | 0) % 2) {
+    ctx.fillStyle = '#c0392b'; ctx.beginPath();
+    ctx.moveTo(x + w - 40, y + h - 30); ctx.lineTo(x + w - 24, y + h - 30); ctx.lineTo(x + w - 32, y + h - 20); ctx.fill();
+  }
+  ctx.textBaseline = 'middle';
+}
+
+function drawTitle(t) {
+  const g = ctx.createLinearGradient(0, 0, 0, CH);
+  g.addColorStop(0, '#1d2b53'); g.addColorStop(1, '#3a1d4a'); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  for (let i = 0; i < 40; i++) { const x = hash(i, 1) * CW, y = hash(i, 2) * CH * 0.6; ctx.fillStyle = `rgba(255,255,255,${0.3 + 0.7 * Math.abs(Math.sin(t / 700 + i))})`; ctx.fillRect(x | 0, y | 0, 3, 3); }
+  for (let x = 0; x < VW; x++) { ctx.drawImage(T.t, x * TS, CH - TS * 2); ctx.drawImage(T.g0, x * TS, CH - TS); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = 'bold 64px ' + FONT;
+  ctx.fillStyle = '#1b1b26'; ctx.fillText('MEGA MINES', CW / 2 + 5, 125);
+  ctx.fillStyle = '#ffd04a'; ctx.fillText('MEGA MINES', CW / 2, 120);
+  ctx.font = 'bold 20px ' + FONT; ctx.fillStyle = '#c8d4ff'; ctx.fillText('~ a creature adventure ~', CW / 2, 172);
+  const bob = Math.round(Math.sin(t / 300) * 4);
+  const s = sprite('player', 0, ((t / 300) | 0) % 2 ? 1 : 2);
+  ctx.drawImage(s, CW / 2 - 54, 210 + bob, 108, 108);
+  if (((t / 500) | 0) % 2) { ctx.font = 'bold 22px ' + FONT; ctx.fillStyle = '#fff'; ctx.fillText('Press Z or ENTER to start', CW / 2, 360); }
+  ctx.textAlign = 'left';
+}
+
+// ================================================================
+//  LOOP
+// ================================================================
+let last = performance.now(), acc = 0;
+function frame(now) {
+  acc += Math.min(100, now - last); last = now;
+  while (acc >= 1000 / 60) { update(); for (const k in pressed) delete pressed[k]; acc -= 1000 / 60; }
+  render(now);
+  requestAnimationFrame(frame);
+}
+cv.focus();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
