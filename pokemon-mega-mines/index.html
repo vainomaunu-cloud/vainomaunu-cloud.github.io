@@ -208,8 +208,12 @@ T.o0 = mk(TS, TS, c => wood(c, 0)); T.o1 = mk(TS, TS, c => wood(c, 1));
 T.l = mk(TS, TS, labFloor);
 T.m = mk(TS, TS, c => mat(c, x => wood(x, 0)));
 T.M = mk(TS, TS, c => mat(c, labFloor));
+// Mega Mines: the same gravel and boulders, but dark and brownish like a cave
+const cave = (col, k) => [Math.round(col[0] * k[0]), Math.round(col[1] * k[1]), Math.round(col[2] * k[2])];
+T.c = [0, 1, 2].map(s => pix24((x, y) => cave(gravelPx(x, y, s + 11), [0.5, 0.43, 0.38])));
+T.C = [0, 1].map(s => pix24((x, y) => cave(rockPx(x, y, s + 13, 11.5, 11, 10.5), [0.55, 0.47, 0.42])));
 
-const SOLID_TILES = new Set(['t', 'w', 'n', 'W', 'L', 'x', 'R', 'k']);
+const SOLID_TILES = new Set(['t', 'w', 'n', 'W', 'L', 'x', 'R', 'k', 'C']);
 
 function tileImg(m, x, y, t) {
   const ch = m.g[y][x];
@@ -231,6 +235,8 @@ function tileImg(m, x, y, t) {
     case 'v': return T.v[hash(y, x) > 0.5 ? 1 : 0];
     case 'R': return T.R[hash(x * 3, y) > 0.5 ? 1 : 0];
     case 'k': return T.k;
+    case 'c': return T.c[(hash(x, y) * 3) | 0];
+    case 'C': return T.C[hash(x * 3, y) > 0.5 ? 1 : 0];
     case 'q': {
       const q = (i, j) => i >= 0 && j >= 0 && i < m.w && j < m.h && m.g[j][i] === 'q';
       return T.q[(q(x, y - 1) ? 1 : 0) | (q(x + 1, y) ? 2 : 0) | (q(x, y + 1) ? 4 : 0) | (q(x - 1, y) ? 8 : 0)];
@@ -426,6 +432,37 @@ const OBJ = {
       P(c, cx - 1, 9, 2, 1, ((t / 600) | 0) % 2 ? '#e04a4a' : '#7a3030'); // empty -> red light
     }
   },
+  crystal(c, o, t) {   // a glowing crystal cluster in the cave wall
+    const glow = 0.25 + 0.15 * Math.sin(t / 400 + o.x * 2);
+    c.fillStyle = o.col; c.globalAlpha = glow; c.beginPath(); c.arc(24, 30, 26, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1;
+    for (const [x, h, w] of [[4, 8, 3], [7, 12, 3], [10, 9, 3]]) {
+      P(c, x, 15 - h, w, h, o.col); P(c, x, 15 - h, 1, h, '#ffffff'); P(c, x + w - 1, 15 - h, 1, h, 'rgba(0,0,0,.25)');
+      P(c, x + 1, 14 - h, 1, 1, o.col);
+    }
+    P(c, 3, 14, 11, 2, 'rgba(0,0,0,.3)');
+  },
+  megarock(c, o, t) {   // the big shining rock: cracks grow as you hit it, it breaks into rubble
+    if (state.klefkite) {
+      for (const [x, y, s] of [[3, 20, 6], [12, 22, 7], [22, 19, 6], [17, 26, 5], [7, 26, 4]]) { P(c, x, y, s, s - 1, '#4a4038'); P(c, x, y, s - 1, 2, '#7a6a5c'); }
+      return;
+    }
+    if (o.shake > 0) c.translate(Math.round(Math.sin(o.shake * 2.7) * 4), 0);
+    P(c, 2, 28, 28, 4, 'rgba(0,0,0,.35)');
+    const rows = [[3, 9, 22], [5, 6, 26], [8, 4, 28], [12, 3, 29], [18, 2, 30], [24, 3, 29], [28, 5, 27]];
+    for (let y = 3; y < 30; y++) {
+      const r = rows.filter(([ry]) => ry <= y).pop() || rows[0];
+      P(c, r[1], y, r[2] - r[1], 1, y < 10 ? '#8a7a6c' : y < 20 ? '#6e6054' : '#54483e');
+    }
+    P(c, 8, 6, 8, 2, '#a8988a'); P(c, 6, 9, 4, 2, '#9a8a7c');
+    // the stone inside shines through a crack
+    const pulse = 0.6 + 0.4 * Math.sin(t / 250);
+    c.fillStyle = `rgba(255,120,220,${0.35 * pulse})`; c.beginPath(); c.arc(16 * U, 17 * U, 9 * U, 0, Math.PI * 2); c.fill();
+    P(c, 14, 15, 4, 4, '#ff7ad8'); P(c, 15, 14, 2, 6, '#ff7ad8'); P(c, 15, 15, 1, 2, '#ffffff');
+    // cracks: more of them the more you hit
+    const cracks = [[16, 6, 1, 9], [10, 12, 6, 1], [18, 19, 1, 8], [20, 12, 7, 1], [7, 20, 8, 1], [22, 20, 1, 7], [12, 23, 5, 1], [24, 8, 1, 5]];
+    for (let i = 0; i < Math.min(cracks.length, state.rockHits); i++) { const [x, y, w, h] = cracks[i]; P(c, x, y, w, h, '#2a221c'); }
+    if (((t / 300) | 0) % 5 === 0) { P(c, 26, 4, 1, 3, '#ffffff'); P(c, 25, 5, 3, 1, '#ffffff'); }
+  },
   labdesk(c, o) {
     P(c, 2, 11, 2, 5, '#556'); P(c, 28, 11, 2, 5, '#556');
     P(c, 1, 5, 30, 7, '#7a8a96'); P(c, 1, 5, 30, 4, '#dfe7ec');
@@ -443,55 +480,6 @@ const OBJ = {
 // ================================================================
 //  CHARACTERS
 // ================================================================
-const PAL = {
-  player: { hair: '#3b2a1e', shirt: '#d6392f', pants: '#2f4a8a', cap: '#d6392f', brim: '#9e2620' },
-  mom:    { hair: '#8a4a22', shirt: '#e88fb0', pants: '#6a4a8a', long: true },
-  prof:   { hair: '#d4d4d4', shirt: '#5a8a5a', coat: '#f6f6f6', pants: '#5a4a3a' },
-  aide:   { hair: '#2a2a2a', shirt: '#4a6aa0', coat: '#f6f6f6', pants: '#333a4a' },
-  aide2:  { hair: '#b04a2a', shirt: '#a04a8a', coat: '#f6f6f6', pants: '#333a4a', long: true },
-  kid:    { hair: '#e0b040', shirt: '#3a9a5a', pants: '#5a4a3a', cap: '#3a9a5a', brim: '#2a6a3a' },
-  girl:   { hair: '#4a2a6a', shirt: '#f0a030', pants: '#2f4a8a', long: true },
-};
-function drawPerson(c, D, step, o) {
-  const skin = '#f5c9a0', shoe = '#2a2a2a', eye = '#222';
-  // legs
-  if (D < 2) {
-    const l = step === 1 ? -1 : 0, r = step === 2 ? -1 : 0;
-    P(c, 5, 12 + l, 2, 3, o.pants); P(c, 9, 12 + r, 2, 3, o.pants);
-    P(c, 5, 15 + l, 2, 1, shoe); P(c, 9, 15 + r, 2, 1, shoe);
-  } else if (step === 0) {
-    P(c, 6, 12, 4, 3, o.pants); P(c, 6, 15, 4, 1, shoe);
-  } else {
-    P(c, 4, 12, 3, 3, o.pants); P(c, 9, 12, 3, 3, o.pants); P(c, 4, 15, 3, 1, shoe); P(c, 9, 15, 3, 1, shoe);
-  }
-  // body
-  const outer = o.coat || o.shirt;
-  P(c, 4, 8, 8, 5, o.shirt);
-  if (o.coat) { P(c, 4, 8, 8, 6, o.coat); if (D === 0) P(c, 7, 8, 2, 4, o.shirt); }
-  // arms
-  if (D < 2) { P(c, 3, 8, 1, 4, outer); P(c, 12, 8, 1, 4, outer); P(c, 3, 12, 1, 1, skin); P(c, 12, 12, 1, 1, skin); }
-  else { const sw = step === 1 ? -1 : step === 2 ? 1 : 0; const ax = 7 + sw; P(c, ax, 9, 2, 3, outer); P(c, ax, 12, 2, 1, skin); }
-  // head
-  P(c, 4, 2, 8, 6, skin);
-  const h = o.hair;
-  if (D === 0) {
-    P(c, 4, 1, 8, 2, h); P(c, 4, 3, 1, 2, h); P(c, 11, 3, 1, 2, h);
-    P(c, 6, 5, 1, 2, eye); P(c, 9, 5, 1, 2, eye);
-    if (o.long) { P(c, 3, 3, 1, 6, h); P(c, 12, 3, 1, 6, h); }
-  } else if (D === 1) {
-    P(c, 4, 1, 8, 7, h); if (o.long) P(c, 4, 8, 8, 2, h);
-  } else if (D === 2) {
-    P(c, 4, 1, 8, 2, h); P(c, 8, 3, 4, 4, h); P(c, 5, 5, 1, 2, eye); if (o.long) P(c, 9, 7, 3, 3, h);
-  } else {
-    P(c, 4, 1, 8, 2, h); P(c, 4, 3, 4, 4, h); P(c, 10, 5, 1, 2, eye); if (o.long) P(c, 4, 7, 3, 3, h);
-  }
-  if (o.cap) {
-    P(c, 4, 0, 8, 3, o.cap);
-    if (D === 0) { P(c, 4, 3, 8, 1, o.brim); P(c, 7, 1, 2, 1, '#ffffff'); }
-    else if (D === 2) P(c, 2, 3, 4, 1, o.brim);
-    else if (D === 3) P(c, 10, 3, 4, 1, o.brim);
-  }
-}
 // Player sprite sheet: 16x16 frames, columns = stand / step A / step B, rows = down / up / left / right
 const PLAYER_PAL = {
   a: '#1e1a2e', b: '#8a5530', c: '#6b3e1f', d: '#4a2a16', e: '#5fae3c', f: '#9ad868', g: '#f5c9a0',
@@ -563,22 +551,31 @@ const PLAYER_SHEET = [
   '.....agggga.........aggaagga........aggaagga....',
   '.....ammmma........amma..amma......amma.amma....',
 ];
-function drawSheetFrame(c, dir, step) {
+function drawSheetFrame(c, dir, step, pal) {
   for (let y = 0; y < 16; y++) {
     const row = PLAYER_SHEET[dir * 16 + y];
-    for (let x = 0; x < 16; x++) { const ch = row[step * 16 + x]; if (ch !== '.') P(c, x, y, 1, 1, PLAYER_PAL[ch]); }
+    for (let x = 0; x < 16; x++) { const ch = row[step * 16 + x]; if (ch !== '.') P(c, x, y, 1, 1, pal[ch]); }
   }
 }
+
+// Everyone uses the player's sprite sheet (same size and shape), only the colours change.
+// Sheet letters: b/c/d = hat & hair, e/f = hat band, i = shirt/coat, j/k = shirt details, l = pants, m = shoes
+const NPC_PAL = {
+  player: {},
+  prof:  { b: '#ececec', c: '#bdbdbd', d: '#d4d4d4', e: '#c8c8c8', f: '#ececec', i: '#f6f6f6', j: '#5a8a5a', k: '#dcdcdc', l: '#5a4a3a', m: '#3a2a1a' },
+  mom:   { b: '#a85a2a', c: '#8a4a22', d: '#6e3a1a', e: '#e88fb0', f: '#f5b0c8', i: '#e88fb0', j: '#c86a90', k: '#f5c0d0', l: '#6a4a8a', m: '#4a2a3a' },
+  aide:  { b: '#3a3a3a', c: '#2a2a2a', d: '#1a1a1a', e: '#3a3a3a', f: '#4a4a4a', i: '#f6f6f6', j: '#4a6aa0', k: '#dcdcdc', l: '#333a4a', m: '#222222' },
+  aide2: { b: '#c85a35', c: '#b04a2a', d: '#8a3a1f', e: '#a04a8a', f: '#c06aa8', i: '#f6f6f6', j: '#a04a8a', k: '#dcdcdc', l: '#333a4a', m: '#222222' },
+  kid:   { b: '#4ab06a', c: '#e0b040', d: '#2a6a3a', e: '#ffffff', f: '#ffffff', i: '#3a9a5a', j: '#ffffff', k: '#2a7a4a', l: '#5a4a3a', m: '#3a2a1a' },
+  girl:  { b: '#5a3a7a', c: '#4a2a6a', d: '#3a1a5a', e: '#f0a030', f: '#ffd060', i: '#f0a030', j: '#c07a10', k: '#ffd890', l: '#2f4a8a', m: '#5a2a2a' },
+};
 
 const sprCache = {};
 function sprite(name, dir, step) {
   const key = name + dir + step;
   if (sprCache[key]) return sprCache[key];
-  if (name === 'player') // the sheet already has its own dark outline
-    return sprCache[key] = mk(54, 54, c => { c.translate(3, 3); drawSheetFrame(c, dir, step); });
-  const base = mk(54, 54, c => { c.translate(3, 3); drawPerson(c, dir, step, PAL[name]); });
-  const sil = mk(54, 54, c => { c.drawImage(base, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1b1b26'; c.fillRect(0, 0, 54, 54); });
-  return sprCache[key] = mk(54, 54, c => { for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) c.drawImage(sil, dx, dy); c.drawImage(base, 0, 0); });
+  const pal = { ...PLAYER_PAL, ...NPC_PAL[name] };   // the sheet already has its own dark outline
+  return sprCache[key] = mk(54, 54, c => { c.translate(3, 3); drawSheetFrame(c, dir, step, pal); });
 }
 
 // ================================================================
@@ -591,7 +588,11 @@ const state = {
   profOut: false,   // he has left the lab and waits in town by the road to the mines
   hasKeys: false,   // the keys turned into KLEFKI and it is coming with you
   keysMorph: null,  // the keys shaking and turning into KLEFKI
-  keysBack: false,  // you gave them back
+  profSawKlefki: false, // you showed KLEFKI to the Professor (optional)
+  rockHits: 0,      // hits on the big shining rock in the Mega Mines
+  klefkite: false,  // you got the MEGA KLEFKITE out of the rock
+  megaUntil: 0,     // KLEFKI is MEGA KLEFKI until this time (Date.now() ms)
+  megaAnim: null,   // the Mega Evolution flash
   objective: '',
   intro: -1,
   banner: null,
@@ -599,6 +600,10 @@ const state = {
 };
 const KLEFKI_IMG = new Image();
 KLEFKI_IMG.src = 'klefki.png';
+const MEGA_KLEFKI_IMG = new Image();
+MEGA_KLEFKI_IMG.src = 'mega%20klefki.png';
+const MEGA_TIME = 4 * 60 * 60 * 1000;   // Mega Evolution lasts 4 hours
+const isMega = () => Date.now() < state.megaUntil;
 const MESSAGE = [
   { name: 'NEW MESSAGE', text: 'From: Professor Kuusi' },
   { name: 'NEW MESSAGE', text: '"Go to professor\'s lab to get your starter!"' },
@@ -643,9 +648,12 @@ const maps = {};
       { type: 'sign', x: 21, y: 10, text: ["PROF. KUUSI'S CREATURE LAB", 'Research on the creatures of the Mega Mines.'] },
     ],
     npcs: [
+      // he blocks the road south until you have a partner creature, then steps aside (see joinKlefki)
       { x: 6, y: 20, dir: 1, pal: 'kid', name: 'BOY',
-        talk: () => state.metProf
-          ? ["No starter yet? Then I still can't let you pass. Sorry!"]
+        talk: () => state.hasKeys
+          ? ['Whoa, a KLEFKI! Now you have a partner creature, so you can go to the Mega Mines!', 'They say MEGA STONES are hidden inside the rocks down there!']
+          : state.metProf
+          ? ["No partner creature yet? Then I still can't let you pass. Sorry!"]
           : ["Whoa, wait! The road south leads to the Mega Mines.", "It's way too dangerous without a partner creature. Go see Professor Kuusi first!"] },
       { x: 12, y: 9, dir: 0, pal: 'girl', name: 'GIRL',
         talk: () => state.profOut
@@ -656,6 +664,7 @@ const maps = {};
     warps: [
       { x: 4, y: 14, to: 'house', tx: 5, ty: 7, dir: 1 },
       { x: 19, y: 9, to: 'lab', tx: 6, ty: 10, dir: 1 },
+      { x: 6, y: 21, to: 'mines', tx: 8, ty: 1, dir: 0 },
     ],
   };
 })();
@@ -717,7 +726,7 @@ const maps = {};
     npcs: [
       { x: 6, y: 3, dir: 0, pal: 'prof', name: 'PROF. KUUSI', talk: profTalk },
       { x: 2, y: 6, dir: 3, pal: 'aide', name: 'AIDE',
-        talk: () => state.profOut && !state.keysBack
+        talk: () => state.profOut
           ? ['The Professor rushed off to the mine station. He is ALWAYS in a hurry!']
           : ['The Professor has been working on the starter project all night!'] },
       { x: 10, y: 6, dir: 2, pal: 'aide2', name: 'AIDE',
@@ -726,6 +735,71 @@ const maps = {};
     warps: [{ x: 6, y: 11, to: 'town', tx: 19, ty: 10, dir: 0 }],
   };
 })();
+
+// ---- Mega Mines: a dark cave south of town with a big shining rock ----
+(() => {
+  const W = 17, H = 15, g = grid(W, H, 'C');
+  fill(g, 1, 1, W - 2, H - 2, 'c');
+  g[0][8] = 'c';   // the way back up to town
+  for (const [x, y, w, h] of [[1, 1, 3, 2], [13, 1, 3, 2], [1, 3, 1, 2], [15, 3, 1, 3], [6, 5, 2, 1], [3, 9, 2, 1], [4, 10, 1, 1], [9, 8, 2, 1], [15, 12, 1, 2], [1, 12, 2, 2], [7, 13, 3, 1]])
+    fill(g, x, y, w, h, 'C');
+  maps.mines = {
+    id: 'mines', name: 'MEGA MINES', w: W, h: H, g, dark: true,
+    objects: [
+      { type: 'sign', x: 10, y: 2, text: ['MEGA MINES', 'Watch out for falling rocks! Shining rocks may hide MEGA STONES.'] },
+      { type: 'crystal', x: 2, y: 5, col: '#7ad8ff', text: 'Pretty blue crystals glow softly in the dark.' },
+      { type: 'crystal', x: 14, y: 7, col: '#b48cff', text: 'Purple crystals. They feel warm to the touch.' },
+      { type: 'crystal', x: 5, y: 12, col: '#7affb0', text: 'Green crystals sparkle on the cave floor.' },
+      { type: 'crystal', x: 11, y: 4, col: '#7ad8ff', text: 'More glowing crystals. The whole cave hums quietly.' },
+      { type: 'megarock', x: 11, y: 10, w: 2, h: 2, check: hitRock, shake: 0 },
+    ],
+    npcs: [],
+    warps: [{ x: 8, y: 0, to: 'town', tx: 6, ty: 20, dir: 1 }],
+  };
+})();
+
+// ---- hitting the big rock until it breaks and gives you the MEGA KLEFKITE ----
+const ROCK_HITS = 8;
+const particles = [];
+function hitRock(o) {
+  if (state.klefkite) return say('Just a pile of rubble now.');
+  state.rockHits++;
+  o.shake = 14;
+  for (let i = 0; i < 10; i++) particles.push({ x: (o.x + 1) * TS, y: (o.y + 1) * TS, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 5 - 1, life: 30 + Math.random() * 15, col: Math.random() < 0.3 ? '#ff7ad8' : '#8a7a6c' });
+  if (state.rockHits === 1) return say(['A huge rock... something pink is shining inside it!', '*CLANG!* You hit the rock! Keep pressing Z to break it!']);
+  if (state.rockHits < ROCK_HITS) return;
+  state.klefkite = true;
+  for (let i = 0; i < 30; i++) particles.push({ x: (o.x + 1) * TS, y: (o.y + 1) * TS, vx: (Math.random() - 0.5) * 10, vy: -Math.random() * 8, life: 40 + Math.random() * 20, col: Math.random() < 0.4 ? '#ff7ad8' : '#6e6054' });
+  say([
+    '*KRAAAASH!* The rock broke into pieces!',
+    'You found the MEGA KLEFKITE!',
+    { name: 'KLEFKI', text: 'Kleff?! Kleff kleff!!' },
+    'KLEFKI is drawn to the stone... Press [K] to Mega Evolve KLEFKI!',
+  ], () => { state.objective = 'Press [K] to Mega Evolve KLEFKI'; });
+}
+
+// ---- Mega Evolution: KLEFKI becomes MEGA KLEFKI for 4 hours ----
+function startMega() {
+  if (!state.klefkite || !state.hasKeys) return;
+  if (isMega()) {
+    const left = state.megaUntil - Date.now();
+    return say([{ name: 'MEGA KLEFKI', text: 'KLEFFF!' }, `MEGA KLEFKI stays Mega Evolved for ${fmtTime(left)} more.`]);
+  }
+  say(['KLEFKI is reacting to the MEGA KLEFKITE!'], () => { state.megaAnim = { t: 0 }; });
+}
+const MEGA_FLASH = 60, MEGA_END = 110;
+function stepMega() {
+  const a = state.megaAnim;
+  if (++a.t === MEGA_FLASH) state.megaUntil = Date.now() + MEGA_TIME;
+  if (a.t < MEGA_END) return;
+  state.megaAnim = null;
+  say(['KLEFKI Mega Evolved into MEGA KLEFKI!', { name: 'MEGA KLEFKI', text: 'KLEEEFFF!!' }, 'The Mega Evolution lasts 4 hours.'],
+    () => { state.objective = 'Explore with MEGA KLEFKI!'; });
+}
+function fmtTime(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000)), h = (s / 3600) | 0, m = ((s % 3600) / 60) | 0, sec = s % 60;
+  return `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+}
 
 function profTalk() {
   if (state.metProf) return ['The starters are almost ready! Just a little longer...', 'Explore the town in the meantime!'];
@@ -745,18 +819,19 @@ function profTalk() {
 }
 
 // the Professor waits in town by the road to the mines, patting his pockets
+// (you don't have to bring him the keys: KLEFKI stays with you either way)
 function profTownTalk() {
-  if (state.keysBack) return ['KLEFKI and I are off to the mine station soon!', 'Your starter will be ready soon, I promise!'];
-  if (!state.hasKeys) return ['Where are my keys?! I had them a minute ago...', "I can't open the mine station without them! Did I drop them somewhere?"];
+  if (!state.hasKeys) return ['Where are my keys?! I had them a minute ago...', "Oh well, I'll use my spare keys. Did I drop them somewhere?"];
+  if (state.profSawKlefki) return ['Take good care of KLEFKI!', 'If you find a MEGA STONE in the Mega Mines, KLEFKI can Mega Evolve!'];
   return {
     pages: [
-      'My keys! You found th... wait, WHAT?!',
+      'My keys?! ...wait, WHAT?!',
       'A KLEFKI?! It must have been hiding on my key ring all along!',
-      'No wonder my keys keep wandering off. KLEFKI love collecting keys!',
       { name: 'KLEFKI', text: 'Kleff! Kleff! *jingle jingle*' },
-      'Thank you so much! Now I can open the mine station. Your starter will be ready soon, I promise!',
+      'Ha ha, it really likes you! Keep it as your partner. I have spare keys.',
+      'Deep in the Mega Mines there is a big shining rock. Some say a MEGA STONE is hidden inside it!',
     ],
-    onEnd: () => { state.hasKeys = false; state.keysBack = true; state.objective = 'Wait for the starters (coming soon!)'; },
+    onEnd: () => { state.profSawKlefki = true; },
   };
 }
 
@@ -804,18 +879,25 @@ function stepKeysMorph() {
     { name: 'KLEFKI', text: 'Kleff! Kleff!' },
     "It's a little key creature, and it's holding the Professor's keys!",
     'KLEFKI floats over to you. It looks like it wants to come along!',
-  ], () => {
-    const o = k.o;
-    cur.objects.splice(cur.objects.indexOf(o), 1); cur.occ[o.y][o.x] = null;
-    state.hasKeys = true; state.objective = 'Bring KLEFKI to Professor Kuusi';
-  });
+  ], () => joinKlefki(k.o));
 }
-// KLEFKI floating and bobbing: with you while you carry it, next to the Professor after you give it back
+function joinKlefki(o) {
+  maps.lab.objects.splice(maps.lab.objects.indexOf(o), 1); maps.lab.occ[o.y][o.x] = null;
+  state.hasKeys = true; state.objective = 'Go to the MEGA MINES (the road south of town)';
+  maps.town.npcs.find(n => n.pal === 'kid').x = 5;   // the boy steps aside: you have a partner now
+}
+// KLEFKI floating and bobbing beside you (MEGA KLEFKI while the Mega Evolution lasts)
 function drawKlefki(sx, sy, t, size) {
-  if (!KLEFKI_IMG.complete || !KLEFKI_IMG.naturalWidth) return;
+  const img = isMega() ? MEGA_KLEFKI_IMG : KLEFKI_IMG;
+  if (!img.complete || !img.naturalWidth) return;
+  if (isMega()) { size = Math.round(size * 1.3); sx -= 8; sy -= 12; }
   const bob = Math.round(Math.sin(t / 260) * 4);
   ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(sx + size / 2, sy + size + 8, size / 4, 3, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.drawImage(KLEFKI_IMG, sx, sy + bob, size, size);
+  if (isMega()) {   // a soft rainbow glow around MEGA KLEFKI
+    ctx.fillStyle = `hsla(${(t / 8) % 360}, 90%, 70%, .25)`;
+    ctx.beginPath(); ctx.arc(sx + size / 2, sy + size / 2 + bob, size * 0.55, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.drawImage(img, sx, sy + bob, size, size);
 }
 function stepProfRun() {
   const r = state.profRun, n = r.n, [tx, ty] = r.path[r.i];
@@ -910,6 +992,7 @@ function doWarp(w) {
   cur = maps[w.to];
   player.x = w.tx; player.y = w.ty; player.dir = w.dir; player.moving = false; player.prog = 0;
   if (prev !== cur) state.banner = { text: cur.name, t: 0 };
+  if (cur === maps.mines && !state.klefkite) state.objective = 'Find the shining rock in the Mega Mines';
 }
 
 // ================================================================
@@ -939,6 +1022,10 @@ function interact() {
 
 function update() {
   state.hintT++;
+  for (let i = particles.length - 1; i >= 0; i--) {   // rock chips flying
+    const p = particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.35; if (--p.life <= 0) particles.splice(i, 1);
+  }
+  for (const m of Object.values(maps)) for (const o of m.objects) if (o.shake > 0) o.shake--;
   if (state.banner) { state.banner.t++; if (state.banner.t > 170) state.banner = null; }
 
   if (state.title) {
@@ -964,6 +1051,12 @@ function update() {
   }
   if (state.profRun) { stepProfRun(); return; }   // you just watch him run
   if (state.keysMorph) { stepKeysMorph(); return; }
+  if (state.megaAnim) { stepMega(); return; }
+  if (state.megaUntil && Date.now() >= state.megaUntil) {   // the 4 hours are over
+    state.megaUntil = 0;
+    say('MEGA KLEFKI turned back into KLEFKI. Press [K] to Mega Evolve again!');
+    return;
+  }
   if (state.intro > 0 && --state.intro === 0) {
     say([{ name: 'PHONE', text: '*Bzzzt! Bzzzt!* Your phone is buzzing...' }, ...MESSAGE],
       () => { state.objective = "Go to Professor Kuusi's lab"; });
@@ -994,6 +1087,7 @@ function update() {
   if (player.turnT > 0) player.turnT--;
   if (actionPressed()) interact();
   if (pressed['m'] && state.objective) say(MESSAGE);
+  if (pressed['k']) startMega();
 }
 
 // ================================================================
@@ -1042,15 +1136,34 @@ function render(t) {
     const nx = n.rx ?? n.x, ny = n.ry ?? n.y;
     list.push({ z: ny + 1, f: () => drawChar(n.pal, n.dir, n.step || 0, Math.round(nx * TS - camX), Math.round(ny * TS - camY)) });
   }
-  // KLEFKI floats beside you while you carry it, and beside the Professor once you give it back
-  if (state.hasKeys) list.push({ z: pp.y / TS + 0.9, f: () => drawKlefki(Math.round(pp.x - camX) - 34, Math.round(pp.y - camY) - 26, t, 44) });
-  if (state.keysBack && m === maps.town) {
-    const pr = m.npcs.find(n => n.pal === 'prof');
-    list.push({ z: pr.y + 0.9, f: () => drawKlefki(pr.x * TS - camX + 34, pr.y * TS - camY - 26, t, 44) });
-  }
+  // KLEFKI floats beside you once it has joined you
+  const kx = Math.round(pp.x - camX) - 34, ky = Math.round(pp.y - camY) - 26;
+  if (state.hasKeys) list.push({ z: pp.y / TS + 0.9, f: () => drawKlefki(kx, ky, t, 44) });
   const step = player.moving && player.prog > 0.15 && player.prog < 0.65 ? (player.toggle ? 1 : 2) : 0;
   list.push({ z: pp.y / TS + 1 + 0.005, f: () => drawChar('player', player.dir, step, Math.round(pp.x - camX), Math.round(pp.y - camY)) });
   list.sort((a, b) => a.z - b.z).forEach(d => d.f());
+
+  for (const p of particles) { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x - camX), Math.round(p.y - camY), 6, 6); }
+
+  if (m.dark) {   // the cave is dark: only the area around you is lit (the crystals glow through a little)
+    const cx = pp.x - camX + 24, cy = pp.y - camY + 24;
+    const g = ctx.createRadialGradient(cx, cy, 70, cx, cy, 300);
+    g.addColorStop(0, 'rgba(5,3,10,0)'); g.addColorStop(1, 'rgba(5,3,10,.72)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+  }
+
+  if (state.megaAnim) {   // Mega Evolution: rainbow rays spin around KLEFKI, then a white flash
+    const a = state.megaAnim, cx = kx + 22, cy = ky + 22;
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a.t / 12);
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.fillStyle = `hsla(${i * 30 + a.t * 6}, 95%, 65%, ${Math.min(1, a.t / 30) * 0.7})`;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, -60 - a.t * 3); ctx.lineTo(10, -60 - a.t * 3); ctx.fill();
+    }
+    ctx.restore();
+    const f = a.t < MEGA_FLASH ? Math.max(0, (a.t - MEGA_FLASH + 15) / 15) : 1 - (a.t - MEGA_FLASH) / 40;
+    if (f > 0) { ctx.fillStyle = `rgba(255,255,255,${Math.min(1, f)})`; ctx.fillRect(0, 0, CW, CH); }
+  }
 
   drawHUD(t);
   if (dialog) drawDialog(t);
@@ -1080,6 +1193,14 @@ function drawHUD(t) {
     ctx.fillStyle = '#ffe28a'; ctx.fillText(txt, CW - w + 1, 30);
     ctx.font = 'bold 12px ' + FONT; ctx.fillStyle = 'rgba(255,255,255,.8)';
     ctx.textAlign = 'right'; ctx.fillText('[M] read message', CW - 16, 58); ctx.textAlign = 'left';
+  }
+  if (state.klefkite && state.hasKeys) {   // Mega Evolution: time left, or how to start it
+    const mega = isMega();
+    ctx.font = 'bold 15px ' + FONT;
+    const txt = mega ? `MEGA KLEFKI  ${fmtTime(state.megaUntil - Date.now())}` : '[K] Mega Evolve KLEFKI';
+    const w = ctx.measureText(txt).width + 26;
+    panel(12, CH - 90, w, 34);
+    ctx.fillStyle = mega ? `hsl(${(t / 10) % 360}, 90%, 75%)` : '#ff9ae4'; ctx.fillText(txt, 25, CH - 72);
   }
   if (!dialog && state.hintT < 60 * 14) {
     ctx.font = 'bold 14px ' + FONT;
