@@ -219,12 +219,19 @@ const title = {
     ctx.fillStyle = '#aeecec';
     ctx.fillRect(0, 0, W, H);
     if (olympos) this.drawMeadow();
-    else ctx.drawImage(IMG.titleArt, 0, 0, 96, 48, (W - 288) / 2, H - 144, 288, 144);
+    else {
+      // MEGA MINES: the title picture (160x80, with the name written in it) at 1.5x fills the top; grey rock below it
+      ctx.fillStyle = '#5f5f5f';
+      ctx.fillRect(0, 0, W, H);
+      ctx.drawImage(IMG.titleArt, 0, 0, 160, 80, 0, 0, 240, 120);
+    }
+    if (olympos) {
     drawTextCenter(ctx, 'LEGENDS', W / 2 + 1, 5, '#2a1e4a', 1);
     drawTextCenter(ctx, 'LEGENDS', W / 2, 4, '#ffffff', 1);
     const name = olympos ? 'OLYMPOS' : 'VEYLORA';
     drawTextCenter(ctx, name, W / 2 + 2, 14, '#2a1e4a', 3);
     drawTextCenter(ctx, name, W / 2, 12, olympos ? '#ffffff' : '#f4df1a', 3);
+    }
     if (['list', 'slot', 'delete'].includes(this.mode) || (this.mode === 'naming' && this.namingFrom === 'slot')) {
       this.drawList();
       return;
