@@ -42,6 +42,11 @@ const SPRITES = {
   squishroomAttack: 'sprites/squishroom_attack.png',
   squishroomBack: 'sprites/squishroom_back.png',
   squishroomBackAttack: 'sprites/squishroom_back_attack.png',
+  plataduck: 'plataduck.png',             // 80x80 PLATADUCK (your own picture)
+  pladuckus: 'pladuckus.png',             // 80x80 PLADUCKUS
+  megapladuckus: 'mega pladuckus.png',    // 80x80 MEGA PLADUCKUS
+  megarasuitter: 'mega rasuitter.png',    // 80x80 MEGA RASUITTER
+  megajinglock: 'mega jinglock.png',      // MEGA JINGLOCK: draw this picture (until then the normal JINGLOCK is shown)
   moustie: 'moustie.png',                 // 80x80 MOUSTIE (your own picture)
   rasuitter: 'rasuitter.png',             // 80x80 RASUITTER (your own picture)
   jinglock: 'jinglock.png',                   // 80x80 JINGLOCK (your own picture), the key creature from the LAB
@@ -172,7 +177,8 @@ const SHINY_FILES = {
   regiacid: 'regiaci kiiltävä (vain admin panelilla).png', regipsy: 'regipsy kiiltävä (vain admin panelilla).png', regismile: 'regismile kiiltävä (vain admin panelilla).png',
   moi: 'kiiltävä ampereem.png', amperite: 'kiiltävä amperite.png', zubug: 'kiiltävä zubug.png',
   golbug: 'kiiltävä golbug.png', squishroom: 'kiiltävä squishroom.png', shroocid: 'kiiltävä shroocid.png',
-  duckonda: 'duckonda kiiltävä.png', jinglock: 'kiiltävä jinglock.png', moustie: 'kiiltävä moustie.png', rasuitter: 'kiiltävä rasuitter.png',
+  duckonda: 'duckonda kiiltävä.png', jinglock: 'kiiltävä jinglock.png', moustie: 'kiiltävä moustie.png', rasuitter: 'kiiltävä rasuitter.png', megarasuitter: 'kiiltävä mega rasuitter.png',
+  plataduck: 'kiiltävä plataduck.png', pladuckus: 'pladuckus kiiltävä.png', megapladuckus: 'kiiltävä mega pladuckos.png', megajinglock: 'kiiltävä mega jinglock.png',
   virtuleast: 'virtuleast kiiltävä.png', droison: 'droison kiiltävä.png', golbuzz: 'golbuzz kiiltävä.png',
   algishiod: 'algishiod kiiltävä.png', amperitie: 'amperitie kiiltävä.png', dristiel: 'dristiel kiiltävä.png',
   dosolo: 'kiiltävä dosolo.png',
@@ -201,7 +207,7 @@ function loadAssets() {
     const im = new Image();
     im.onload = () => { IMG[key] = im; resolve(); };
     // a removed picture (the creature pictures were taken out): use an empty one so the game still starts
-    im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 32; IMG[key] = c; resolve(); };
+    im.onerror = () => { const c = document.createElement('canvas'); c.width = c.height = 32; c.missing = true; IMG[key] = c; resolve(); };
     im.src = src + (window.GAME_VERSION ? '?v=' + window.GAME_VERSION : '');   // new pictures load right after an update
   })));
 }

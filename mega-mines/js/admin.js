@@ -153,7 +153,7 @@ const admin = {
       }
       case 'regis': game.regisCaught = []; return this.changed('Regis put back on their pedestals');
       case 'bossReset': game.bossQuest = false; game.megaBossBeaten = false; return this.changed('MEGA GRAVENDER put back in the tower');
-      case 'megaReady': game.megaNextAt = 0; return this.changed('Mega evolution wait reset');
+      case 'megaReady': game.megaNextAt = 0; for (const m of [...game.party, ...game.pc]) delete m.megaReadyAt; return this.changed('Mega evolution wait reset');
       case 'tms': game.emptyTMs += n; return this.changed(`+${n} BLANK TM`);
       case 'fstm': game.falseSwipeTM = !game.falseSwipeTM; return this.changed(`FALSE SWIPE TM ${game.falseSwipeTM ? 'given' : 'removed'}`);
       case 'shards': game.shards = Object.values(MAPS).filter(q => q.shard).map(q => q.id); return this.changed('All REGI SHARDS collected');

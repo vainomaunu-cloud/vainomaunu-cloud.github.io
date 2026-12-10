@@ -26,7 +26,8 @@ const game = {
   reported: false,      // LEGENDS OLYMPOS: the second MISSION (catch a wild creature, tell PROFESSORI KOIVU) is done
   trained: false,       // LEGENDS OLYMPOS: the third MISSION (train a creature to level 10) is done
   profLeft: false,      // PEBBLE TOWN: the professor ran off to his meeting and dropped his keys
-  keyMon: false,        // the keys turned into JINGLOCK and joined you
+  keyMon: false,
+  megaStones: [],       // MEGA MINES: which creatures' mega stones you have found ('jinglock', 'rasuitter', 'pladuckus')        // the keys turned into JINGLOCK and joined you
   spartaOpen: false,    // LEGENDS OLYMPOS: the fourth MISSION (beat the SPARTAN TRAINER) is done: the road to SPARTA is open
   runner: new Runner(), // transitions
   fade: 0, wipe: 0, white: 0, t: 0,
@@ -97,7 +98,7 @@ function newGame(name = saveGame.defaultName()) {
 
   game.coins = 0; game.balls = 0; game.greatBalls = 0; game.ultraBalls = 0; game.masterBalls = 0;
   game.caught = []; game.shinyCharm = false; game.beastCharm = false; game.pc = [];
-  game.regisCaught = []; game.shards = []; game.shardsGiven = false; game.emptyTMs = 0; game.falseSwipeTM = false; game.bossQuest = false; game.megaBossBeaten = false; game.megaNextAt = 0; game.starterChosen = null; game.labShinies = null; game.reported = false; game.trained = false; game.spartaOpen = false; game.profLeft = false; game.keyMon = false;
+  game.regisCaught = []; game.shards = []; game.shardsGiven = false; game.emptyTMs = 0; game.falseSwipeTM = false; game.bossQuest = false; game.megaBossBeaten = false; game.megaNextAt = 0; game.starterChosen = null; game.labShinies = null; game.reported = false; game.trained = false; game.spartaOpen = false; game.profLeft = false; game.keyMon = false; game.megaStones = [];
   overworld.init();
   startGame();
 }

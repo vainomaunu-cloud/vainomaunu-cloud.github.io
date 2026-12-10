@@ -115,13 +115,14 @@ const MAPS = {
     // chance per step in a bush
     encounters: [
       { species: 'moustie', chance: 0.15 },
+      { species: 'plataduck', chance: 0.06 },
       { species: 'rasuitter', chance: 0.03 },
     ],
     warps: {
       '12,25': { to: 'pebble', x: 13, y: 1, dir: 'down' },
       '11,0': { to: 'mines', x: 10, y: 18, dir: 'up' },
     },
-    sign: 'ROUTE 1\nMOUSTIES hide in the bushes, and sometimes even a RASUITTER. South: PEBBLE TOWN. North: MEGA MINES.',
+    sign: 'ROUTE 1\nMOUSTIES and PLATADUCKS hide in the bushes, and sometimes even a RASUITTER. South: PEBBLE TOWN. North: MEGA MINES.',
   },
   // MEGA MINES: a dark cave with rails and glowing crystals. Wild creatures come out of the dark when you walk on the cave floor.
   // T rock wall  . , cave floor  = rails  * small crystals  M big glowing crystal  S sign
@@ -131,20 +132,20 @@ const MAPS = {
     rows: [
       'TTTTTTTTTTTTTTTTTTTTTT',
       'TTTTTTTTTTTTTTTTTTTTTT',
-      'TT.M....*.........M.TT',
-      'TT........,.........TT',
+      'TT.M..Z.*.......Z.M.TT',
+      'TT..Z.....,....Z....TT',
       'TT...==========..*..TT',
       'TT...=.........,....TT',
-      'TT,..=......*......,TT',
+      'TT,..=..Z...*......,TT',
       'TTTTT=.TTTTTTTT..TTTTT',
       'TTTTT=.TTTTTTTT..TTTTT',
       'TT...=.,..TTT......MTT',
-      'TT.*.=....TTT...*...TT',
+      'TTZ*.=....TTT...*.Z.TT',
       'TT..,=....TTT.,.....TT',
-      'TT...=............*.TT',
+      'TT...=......Z.....*.TT',
       'TT...======.........TT',
       'TT........=TT....,..TT',
-      'TTM.....*.=TT.*.....TT',
+      'TTM..Z..*.=TT.*...Z.TT',
       'TT........=ST.......TT',
       'TTTTTTTTTT=.TTTTTTTTTT',
       'TTTTTTTTTT=.TTTTTTTTTT',
@@ -157,7 +158,7 @@ const MAPS = {
       { species: 'moustie', chance: 0.03 },
     ],
     warps: { '10,19': { to: 'route1', x: 11, y: 1, dir: 'down' } },
-    sign: 'MEGA MINES\nKeep to the rails! On the cave floor, RASUITTERS and MOUSTIES come out of the dark. South: ROUTE 1.',
+    sign: 'MEGA MINES\nKeep to the rails! On the cave floor, RASUITTERS and MOUSTIES come out of the dark. Smash the cracked rocks: some hide MEGA STONES! South: ROUTE 1.',
   },
 };
 for (const [id, m] of Object.entries(MAPS)) {
@@ -234,9 +235,10 @@ function bigTreesFor(m) {
   m.bigTreeSeed = seedText; m.bigTreeList = list;
   return list;
 }
-const TILE_INDEX = { '.': 0, ',': 1, '=': 2, 'P': 2, 'X': 2, '*': 3, 'B': 6, 'M': 7, 'S': 9, 'H': 0, 'D': 0, '~': 13, '#': 15, '|': 16, 'Q': 2, 'R': 2, ':': 17, 'A': 0, 'E': 0, 'K': 0, 'O': 0, 'Y': 15, 'N': 0, 'W': 0, 'G': 13, 'C': 0, 'L': 0, 'J': 0, 'V': 3, 'U': 0 };   // L laboratory (4x3, sprites/lab.png), J its door, V potted plant
+const TILE_INDEX = { '.': 0, ',': 1, '=': 2, 'P': 2, 'X': 2, '*': 3, 'B': 6, 'M': 7, 'S': 9, 'H': 0, 'D': 0, '~': 13, '#': 15, '|': 16, 'Q': 2, 'R': 2, ':': 17, 'A': 0, 'E': 0, 'K': 0, 'O': 0, 'Y': 15, 'N': 0, 'W': 0, 'G': 13, 'C': 0, 'L': 0, 'J': 0, 'V': 3, 'U': 0, 'Z': 6 };   // Z: a cracked rock you can smash (MEGA MINES)   // L laboratory (4x3, sprites/lab.png), J its door, V potted plant
 const WALL_FACE = 11, WALL_TOP = 12;   // maps with walls: true (REGI TEMPPELI) draw T as bricks
 // walls: 'space' (MADONREIKÄ) draws T as open space, with the rock edge (WALL_FACE) right below the floor
+const ROCK_STONE_CHANCE = 0.12;         // MEGA MINES: chance that a smashed rock has a mega stone in it
 const SHARD_TOTAL = 5;                 // REGI SHARDs to find (one per map with `shard`)
 const WANDER_GROUND = '.,*';         // wild creatures walk on open ground only (not in bushes, not on paths)
 const WANDER_RESPAWN = 600;          // frames (about 10 s) between new creatures coming in, while a map has fewer than its count
@@ -267,7 +269,7 @@ const totalBalls = () => BALL_TYPES.reduce((n, b) => n + game[b.key], 0);
 const BUSH_FRONT = 10, TREE_A = 11, TREE_B = 12;
 const AUTUMN_TREE = 13, AUTUMN_BUSH = 16, AUTUMN_FRONT = 19;   // tiles_olympos.png: yellow, red, orange versions of each
 const autumnColor = (x, y) => (x * 7 + y * 13 + ((x * y) >> 1)) % 3;   // which of the three colours a tree / bush gets
-const SOLID = new Set(['T', 'S', 'H', 'D', 'M', '~', 'Q', 'R', 'A', 'E', 'K', 'O', 'Y', 'N', 'W', 'G', 'C', 'L', 'V', 'U']);
+const SOLID = new Set(['T', 'S', 'H', 'D', 'M', '~', 'Q', 'R', 'A', 'E', 'K', 'O', 'Y', 'N', 'W', 'G', 'C', 'L', 'V', 'U', 'Z']);
 const DIR_ROW = { down: 0, up: 1, left: 2, right: 3 };
 const WALK_SPEED = 1.5;        // pixels per frame (16 px tile = about 11 frames)
 const TREE_LIFT = 6;           // trees are drawn this many px up so the rows overlap
@@ -282,7 +284,7 @@ const MINI_COLORS = {
   '~': '#3e9be0', '#': '#c68a4a', '|': '#c68a4a', 'Q': '#2fb5b5', 'R': '#2fb5b5',
 };
 const MINI_COLORS_MAP = {
-  mines: { '.': '#4e443b', ',': '#4e443b', '*': '#9a64dc', '=': '#a08060', 'X': '#a08060', 'T': '#1e1a18', 'M': '#c896ff', 'S': '#8a5a2c' },
+  mines: { 'Z': '#927e6c', '.': '#4e443b', ',': '#4e443b', '*': '#9a64dc', '=': '#a08060', 'X': '#a08060', 'T': '#1e1a18', 'M': '#c896ff', 'S': '#8a5a2c' },
   pebble: { '.': '#b4b4b8', ',': '#b4b4b8', '*': '#9cc488', '=': '#6e6660', 'P': '#6e6660', 'T': '#5c5a58', 'K': '#d8483a', 'O': '#8a5a2c', 'L': '#4a6a9a', 'S': '#8a5a2c' },
   hyujal: { '.': '#6b4f9e', ',': '#6b4f9e', '*': '#8e6cc4', '=': '#5a5f8c', 'X': '#5a5f8c', 'T': '#4a2580', 'B': '#9a62e0' },
   sea: { '=': '#f2db9a', '*': '#f2db9a', '.': '#8ed45a', ',': '#8ed45a', 'T': '#3fa34a' },
@@ -544,12 +546,15 @@ const overworld = {
   tileAt(x, y) {
     const m = this.map;
     if (x < 0 || y < 0 || x >= m.w || y >= m.h) return 'T';
-    return m.rows[y][x];
+    const ch = m.rows[y][x];
+    if (ch === 'Z' && this.smashed && this.smashed.has(`${x},${y}`)) return ',';   // a smashed rock: floor until you leave the map
+    return ch;
   },
 
   enterMap(id, x, y, dir) {
     this.map = MAPS[id];
     this.rustles = [];
+    this.smashed = new Set();   // the rocks grow back every time you come in
     this.fishing = null;
     Object.assign(this.player, { tx: x, ty: y, dir, moving: false, offset: 0, justWalked: false, surfing: false });
     this.banner = { text: this.map.name, t: 0 };
@@ -828,6 +833,33 @@ const overworld = {
     p.moving = true; p.offset = 0; p.steps++;   // and off into the water
   },
 
+  // ----- MEGA MINES: smash a cracked rock. Sometimes a mega stone is inside (one you don't have yet), often some coins -----
+  *smashRock(x, y) {
+    textBox.show('A cracked rock. Smash it?');
+    const yes = yield* menuBox.choose(['YES', 'NO'], 176, 78, 60);
+    textBox.hide();
+    if (yes !== 0) return;
+    yield* flashScreen(1);
+    this.smashed.add(`${x},${y}`);
+    yield* textBox.say('CRACK! The rock broke into pieces!');
+    const missing = ['jinglock', 'rasuitter', 'pladuckus'].filter(s => !game.megaStones.includes(s));
+    const r = Math.random();
+    if (missing.length && r < ROCK_STONE_CHANCE) {
+      const s = missing[rnd(0, missing.length - 1)];
+      game.megaStones.push(s);
+      yield* flashScreen(2);
+      yield* textBox.say(`Something is glowing in the rubble... You found the ${MEGA_STONES[s].name}!`);
+      yield* textBox.say(`With it, ${SPECIES[s].name} can mega evolve from the BAG for ${MEGA_HOURS} hours.`);
+      saveGame.save(true);
+    } else if (r < 0.5) {
+      const coins = rnd(2, 8) * 5;
+      game.coins += coins;
+      yield* textBox.say(`There were ${coins} coins in the rubble!`);
+    } else {
+      yield* textBox.say('Nothing inside, just dust.');
+    }
+  },
+
   // ----- REGI SHARDs: one lies on each map with `shard`, until picked up -----
   shardHere(x, y) {
     const s = this.map.shard;
@@ -866,6 +898,7 @@ const overworld = {
     const tile = this.tileAt(fx, fy);
     if (tile === 'W') { this.runner.run(this.wormholeTouch()); return; }
     if (tile === WATER && !p.surfing) { this.runner.run(this.askSurf(false)); return; }
+    if (tile === 'Z') { this.runner.run(this.smashRock(fx, fy)); return; }
     if (tile === 'S') this.say((this.map.signs && this.map.signs[`${fx},${fy}`]) || this.map.sign);
     if (tile === 'O') this.say((this.map.houseTexts && this.map.houseTexts[`${fx},${fy}`]) || 'The door is locked.');
     if (tile === 'N') this.say(this.map.barnText || 'The barn door is closed.');

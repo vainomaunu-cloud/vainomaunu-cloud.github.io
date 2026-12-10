@@ -23,19 +23,20 @@ const inventory = {
 
   // ----- mega evolution: GRAVENDER -> MEGA GRAVENDER for 4 hours, once every 3 days -----
   megaRow(m, i) {
-    if (m.megaUntil) return `<div class="invMega on">⚡ MEGA · turns back into GRAVENDER in ${timeLeftText(m.megaUntil - Date.now())}</div>`;
+    if (m.megaUntil) return `<div class="invMega on">⚡ MEGA · turns back into ${SPECIES[m.megaFrom || 'gravender'].name} in ${timeLeftText(m.megaUntil - Date.now())}</div>`;
     if (!MEGA_FORMS[m.species]) return '';
-    if (!hasMegaStone()) return '<div class="invMega">⚡ Mega evolution needs the MEGA GRAVENDERITE (beat the beast in the bell tower)</div>';
-    const wait = (game.megaNextAt || 0) - Date.now();
+    const stone = MEGA_STONES[m.species];
+    if (!hasMegaStone(m.species)) return `<div class="invMega">⚡ Mega evolution needs the ${stone.name} (${stone.where})</div>`;
+    const wait = (m.megaReadyAt || 0) - Date.now();
     if (wait > 0) return `<div class="invMega">⚡ Mega evolution again in ${timeLeftText(wait)}</div>`;
     return `<div class="invMega"><button type="button" data-mega="${i}">⚡ MEGA EVOLVE (${MEGA_HOURS} h)</button></div>`;
   },
 
   megaClick(i) {
     const m = game.party[i];
-    if (!m || !MEGA_FORMS[m.species] || !hasMegaStone()) return;
+    if (!m || !MEGA_FORMS[m.species] || !hasMegaStone(m.species)) return;
     if (game.view === 'battle') { this.megaMsg = 'You cannot mega evolve during a battle.'; this.render(); return; }
-    if ((game.megaNextAt || 0) > Date.now()) return;
+    if ((m.megaReadyAt || 0) > Date.now()) return;
     const old = m.name;
     megaEvolve(m);
     this.megaMsg = `${old} mega evolved into ${m.name}! It stays mega for ${MEGA_HOURS} hours.`;
@@ -127,7 +128,7 @@ const inventory = {
           ${game.shards.length || game.shardsGiven ? `<div class="invItem"><img src="sprites/regi_shard.png" class="invBall" alt=""> REGI SHARDS <b>${game.shardsGiven ? "given" : game.shards.length + "/" + SHARD_TOTAL}</b></div>` : ""}
           ${game.emptyTMs ? `<div class="invItem"><img src="sprites/tm_empty.png" class="invBall" alt=""> BLANK TMS <b>${game.emptyTMs}</b></div>` : ""}
           ${game.falseSwipeTM ? `<div class="invItem"><img src="sprites/tm_false_swipe.png" class="invBall" alt=""> FALSE SWIPE TM <button type="button" data-tm="open">Teach</button></div>` : ""}
-          ${hasMegaStone() ? `<div class="invItem"><img src="sprites/mega_stone.png" class="invBall" alt=""> MEGA GRAVENDERITE <b>1</b></div>` : ""}
+          ${Object.keys(MEGA_STONES).filter(s => hasMegaStone(s)).map(s => `<div class="invItem"><img src="sprites/mega_stone.png" class="invBall" alt=""> ${MEGA_STONES[s].name} <b>1</b></div>`).join("")}
           <div class="invItem">🪙 COINS <b>${game.coins}</b></div>
         </div>
         ${this.megaMsg ? `<p class="invMegaMsg">${this.megaMsg}</p>` : ''}

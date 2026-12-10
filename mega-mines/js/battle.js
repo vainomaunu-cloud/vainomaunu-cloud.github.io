@@ -421,6 +421,45 @@ const SPECIES = {
     xpYield: 110, coins: 50, catchRate: 0.35, feetY: 0,
     sprites: { front: 'rasuitter', blink: 'rasuitter', hurt: 'rasuitter', attack: 'rasuitter', back: 'rasuitter', backAttack: 'rasuitter' },
   },
+  // ROUTE 1: PLATADUCK (a platypus under a leaf) grows into PLADUCKUS at level 16
+  plataduck: {
+    name: 'PLATADUCK',
+    base: { hp: 45, atk: 45, def: 45, spa: 50, spd: 45, spe: 50 },
+    moves: ['tackle', 'mudshot', 'gigadrain'],
+    xpYield: 55, coins: 25, catchRate: 0.6, feetY: 0,
+    evolveAt: 16, evolveTo: 'pladuckus',
+    sprites: { front: 'plataduck', blink: 'plataduck', hurt: 'plataduck', attack: 'plataduck', back: 'plataduck', backAttack: 'plataduck' },
+  },
+  pladuckus: {
+    name: 'PLADUCKUS', evolveOnly: true,
+    base: { hp: 75, atk: 70, def: 75, spa: 85, spd: 75, spe: 65 },
+    moves: ['mudshot', 'gigadrain', 'energyball', 'wavecrash'],
+    xpYield: 130, coins: 0, catchRate: 0, feetY: 0,
+    sprites: { front: 'pladuckus', blink: 'pladuckus', hurt: 'pladuckus', attack: 'pladuckus', back: 'pladuckus', backAttack: 'pladuckus' },
+  },
+  // mega forms (from the BAG with the right mega stone from MEGA MINES; 4 hours). megaOf: the normal form,
+  // whose picture is used until the mega picture exists (MEGA JINGLOCK: draw "mega jinglock.png")
+  megajinglock: {
+    name: 'MEGA JINGLOCK', evolveOnly: true, mega: true, megaOf: 'jinglock',
+    base: { hp: 57, atk: 100, def: 126, spa: 100, spd: 112, spe: 80 },
+    moves: ['tackle', 'fairywind', 'ironhead', 'charm'],
+    xpYield: 65, coins: 0, catchRate: 0, feetY: 0,
+    sprites: { front: 'megajinglock', blink: 'megajinglock', hurt: 'megajinglock', attack: 'megajinglock', back: 'megajinglock', backAttack: 'megajinglock' },
+  },
+  megarasuitter: {
+    name: 'MEGA RASUITTER', evolveOnly: true, mega: true, megaOf: 'rasuitter',
+    base: { hp: 60, atk: 105, def: 80, spa: 95, spd: 75, spe: 110 },
+    moves: ['crunch', 'darkpulse', 'shadowclaw', 'closecombat'],
+    xpYield: 110, coins: 0, catchRate: 0, feetY: 0,
+    sprites: { front: 'megarasuitter', blink: 'megarasuitter', hurt: 'megarasuitter', attack: 'megarasuitter', back: 'megarasuitter', backAttack: 'megarasuitter' },
+  },
+  megapladuckus: {
+    name: 'MEGA PLADUCKUS', evolveOnly: true, mega: true, megaOf: 'pladuckus',
+    base: { hp: 75, atk: 90, def: 100, spa: 115, spd: 100, spe: 70 },
+    moves: ['gigadrain', 'energyball', 'wavecrash', 'sunpower'],
+    xpYield: 130, coins: 0, catchRate: 0, feetY: 0,
+    sprites: { front: 'megapladuckus', blink: 'megapladuckus', hurt: 'megapladuckus', attack: 'megapladuckus', back: 'megapladuckus', backAttack: 'megapladuckus' },
+  },
   // the starter: never appears in bushes, 1 in 10 is shiny
   duckonda: {
     name: 'DUCKONDA',
@@ -585,8 +624,15 @@ const newMove = id => ({ ...MOVES[id], left: MOVES[id].pp });
 
 // ---------- Mega evolution (REPPU): a GRAVENDER becomes MEGA GRAVENDER for 4 hours, once every 3 days ----------
 // Needs the MEGA GRAVENDERITE, which you get for beating the MEGA GRAVENDER boss (game.megaBossBeaten).
-const hasMegaStone = () => !!game.megaBossBeaten;
-const MEGA_FORMS = { gravender: 'megagravender' };
+// MEGA MINES: JINGLOTITE, RASUTITE and PLADUCKITE come from smashing rocks in the mine (game.megaStones holds the creature ids)
+const MEGA_FORMS = { gravender: 'megagravender', jinglock: 'megajinglock', rasuitter: 'megarasuitter', pladuckus: 'megapladuckus' };
+const MEGA_STONES = {
+  gravender: { name: 'MEGA GRAVENDERITE', where: 'beat the beast in the bell tower' },
+  jinglock: { name: 'JINGLOTITE', where: 'smash rocks in MEGA MINES' },
+  rasuitter: { name: 'RASUTITE', where: 'smash rocks in MEGA MINES' },
+  pladuckus: { name: 'PLADUCKITE', where: 'smash rocks in MEGA MINES' },
+};
+const hasMegaStone = (species = 'gravender') => (species === 'gravender' ? !!game.megaBossBeaten : (game.megaStones || []).includes(species));
 const MEGA_HOURS = 4, MEGA_COOLDOWN_DAYS = 3;
 function megaChange(m, toSpecies) {   // switch form, keep level / XP / moves / HP share
   const share = m.maxHp ? m.hp / m.maxHp : 1;
@@ -598,7 +644,7 @@ function megaEvolve(m) {
   const now = Date.now();
   m.megaFrom = m.species;
   m.megaUntil = now + MEGA_HOURS * 3600e3;
-  game.megaNextAt = now + MEGA_COOLDOWN_DAYS * 24 * 3600e3;
+  m.megaReadyAt = now + MEGA_COOLDOWN_DAYS * 24 * 3600e3;   // each creature waits for itself (others can still mega evolve)
   megaChange(m, MEGA_FORMS[m.species]);
 }
 // turn back every mega whose 4 hours are over (team and PC); called now and then outside battles
@@ -2728,6 +2774,7 @@ const battle = {
     else if (front && v.blink > 0) key = spr.blink;
     key = spriteKey(front ? this.foe : this.me, key);
     const bob = v.pose === 'idle' && v.scale === 1 && Math.floor((this.t + (front ? 0 : 16)) / 32) % 2 ? 1 : 0;
+    if (IMG[key].missing && sp.megaOf) key = spriteKey(front ? this.foe : this.me, SPECIES[sp.megaOf].sprites.front);   // no mega picture yet: the normal one
     const img = IMG[key], src = img.height;   // VEYLORA creatures are 32x32 (drawn 2x), LEGENDS OLYMPOS creatures 48x48 (drawn as they are)
     const size = Math.round(monSize(img) * v.scale);
     const x = v.x + v.dx + (64 - size) / 2;

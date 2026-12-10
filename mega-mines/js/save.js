@@ -11,7 +11,7 @@ const slotKey = id => (game.world === 'olympos' ? 'megamines-olympos-slot-' : 'm
 const NAME_MAX = 12;
 
 // an OLYMPOS game can be saved before you have any creatures (there are none there yet)
-const validSave = d => (d && d.v === 1 && Array.isArray(d.party) && (d.party.length || d.world === 'olympos') ? d : null);
+const validSave = d => (d && d.v === 1 && Array.isArray(d.party) ? d : null);   // the team may be empty (before the LAB)
 
 const saveGame = {
   flash: 0,          // frames to show "TALLENNETTU"
@@ -81,7 +81,7 @@ const saveGame = {
   },
 
   // only while walking around: never in the middle of a battle or a transition
-  canSave() { return game.view === 'overworld' && !game.locked && (game.party.length > 0 || game.world === 'olympos'); },
+  canSave() { return game.view === 'overworld' && !game.locked; },
 
   save(show = false) {
     if (!this.canSave() || !this.slotId) return false;
@@ -89,6 +89,7 @@ const saveGame = {
     const pack = m => ({
       species: m.species, level: m.level, xp: m.xp, hp: m.hp, status: m.status || null, sleepTurns: m.sleepTurns || 0, shiny: !!m.shiny,
       moves: m.moves.map(x => ({ id: x.id, left: x.left })),
+      megaFrom: m.megaFrom || null, megaUntil: m.megaUntil || 0, megaReadyAt: m.megaReadyAt || 0,   // mega form: what it turns back into and when
     });
     const d = {
       v: 1, time: Date.now(), world: game.world,
@@ -96,7 +97,7 @@ const saveGame = {
       pc: game.pc.map(pack),
       coins: game.coins, balls: game.balls, greatBalls: game.greatBalls, ultraBalls: game.ultraBalls, masterBalls: game.masterBalls,
       caught: game.caught, shinyCharm: game.shinyCharm, beastCharm: game.beastCharm,
-      regisCaught: game.regisCaught, shards: game.shards, shardsGiven: game.shardsGiven, emptyTMs: game.emptyTMs, falseSwipeTM: game.falseSwipeTM, bossQuest: game.bossQuest, megaBossBeaten: game.megaBossBeaten, megaNextAt: game.megaNextAt, starterChosen: game.starterChosen, labShinies: game.labShinies, reported: game.reported, trained: game.trained, spartaOpen: game.spartaOpen, profLeft: game.profLeft, keyMon: game.keyMon,
+      regisCaught: game.regisCaught, shards: game.shards, shardsGiven: game.shardsGiven, emptyTMs: game.emptyTMs, falseSwipeTM: game.falseSwipeTM, bossQuest: game.bossQuest, megaBossBeaten: game.megaBossBeaten, megaNextAt: game.megaNextAt, starterChosen: game.starterChosen, labShinies: game.labShinies, reported: game.reported, trained: game.trained, spartaOpen: game.spartaOpen, profLeft: game.profLeft, keyMon: game.keyMon, megaStones: game.megaStones,
       map: overworld.map.id, x: p.tx, y: p.ty, dir: p.dir,
     };
     try { localStorage.setItem(slotKey(this.slotId), JSON.stringify(d)); } catch (e) { return false; }
@@ -114,7 +115,6 @@ const saveGame = {
   apply(d) {
     const party = d.party.map(restoreMon).filter(Boolean);
     game.pc = (Array.isArray(d.pc) ? d.pc : []).map(restoreMon).filter(Boolean);
-    if (!party.length && game.world !== 'olympos') return false;
     game.party = party;
     game.coins = Math.max(0, d.coins | 0);
     game.balls = Math.max(0, d.balls | 0);
@@ -143,6 +143,7 @@ const saveGame = {
     game.spartaOpen = !!d.spartaOpen;
     game.profLeft = !!d.profLeft;
     game.keyMon = !!d.keyMon;
+    game.megaStones = Array.isArray(d.megaStones) ? d.megaStones.filter(s => MEGA_STONES[s]) : [];
     const start = startMapId();
     const map = MAPS[d.map] ? d.map : start;   // old saves on removed areas start again in PEBBLE TOWN
     const m = MAPS[map];
@@ -175,6 +176,8 @@ function restoreMon(s) {
   m.shiny = !!s.shiny;
   const moves = (s.moves || []).filter(x => MOVES[x.id]).map(x => ({ ...MOVES[x.id], left: Math.max(0, Math.min(MOVES[x.id].pp, x.left | 0)) }));
   if (moves.length) m.moves = moves;
+  if (s.megaUntil && SPECIES[s.megaFrom]) { m.megaUntil = +s.megaUntil; m.megaFrom = s.megaFrom; }
+  if (s.megaReadyAt) m.megaReadyAt = +s.megaReadyAt;
   return m;
 }
 
@@ -193,7 +196,7 @@ function showSaveMsg(text, bad = false) {
   if (!btn) return;
   btn.addEventListener('click', () => {
     btn.blur();   // so Space / Enter keep controlling the game, not the button
-    if (game.view === 'title' || (!game.party.length && game.world !== 'olympos')) { showSaveMsg('Start or continue a game first.', true); return; }
+    if (game.view === 'title') { showSaveMsg('Start or continue a game first.', true); return; }
     if (game.view === 'battle') { showSaveMsg('You cannot save during a battle. The game saves after the battle.', true); return; }
     if (game.locked) { showSaveMsg('Wait a moment and try again.', true); return; }
     if (!saveGame.save(true)) showSaveMsg('Saving failed (is the browser blocking it?).', true);
