@@ -59,6 +59,8 @@ function wildLevel() {
 
 // opts: { level, regi, enemy, shiny } (see battle.start)
 function startEncounter(species = 'amperite', from = 'bush', opts = {}) {
+  // mega forms are never wild: only your own creature can become mega (from the BAG). The MEGA GRAVENDER boss is the one exception.
+  if (species && SPECIES[species] && SPECIES[species].mega && !opts.boss) species = SPECIES[species].megaOf || Object.keys(MEGA_FORMS).find(k => MEGA_FORMS[k] === species) || species;
   game.locked = true;
   game.runner.run((function* () {
     music.play('battle');
