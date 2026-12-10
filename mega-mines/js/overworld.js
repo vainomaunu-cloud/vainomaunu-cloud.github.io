@@ -24,8 +24,8 @@ const MAPS = {
     name: 'PEBBLE TOWN',
     tiles: 'tilesPebble', rustle: 'bushRustle', shade: '#5a5a60', music: 'overworld', miniBg: '#8c8c92',
     rows: [
-      'TTTTTTTTTTTTTTTTTTTTTTTTTTTT',
-      'TTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+      'TTTTTTTTTTTTTXTTTTTTTTTTTTTT',   // north: ROUTE 1
+      'TTTTTTTTTTTTT=TTTTTTTTTTTTTT',
       'TTTT....................TTTT',
       'TTT.....T..........LLLL..TTT',
       'TT.*.*.,....*......LLLL...TT',
@@ -48,11 +48,14 @@ const MAPS = {
       'TTTTTTTTTTTTTTTTTTTTTTTTTTTT',
     ],
     encounters: [],
-    warps: { '20,5': { to: 'lab', x: 7, y: 8, dir: 'up' } },   // the LAB door
+    warps: {
+      '20,5': { to: 'lab', x: 7, y: 8, dir: 'up' },   // the LAB door
+      '13,0': { to: 'route1', x: 12, y: 24, dir: 'up' },
+    },
     houseTexts: {
       '4,14': "Your house. Mom calls from inside: \"Professor Kuusi's LAB is the white building up the path!\"",
     },
-    sign: 'PEBBLE TOWN\nA rocky little town. Your house is here, and the white LAB of Professor Kuusi is up the path in the north-east.',
+    sign: 'PEBBLE TOWN\nA rocky little town. Your house is here, and the white LAB of Professor Kuusi is up the path in the north-east. North: ROUTE 1.',
   },
   // inside the LAB: the professor stands behind his table. The starters are not ready yet.
   // M lab machine  S whiteboard  V potted plant  G table
@@ -77,8 +80,86 @@ const MAPS = {
     warps: { '7,10': { to: 'pebble', x: 20, y: 6, dir: 'down' } },
     sign: 'LAB\nWritten on the whiteboard: STARTER CREATURES - coming soon!',
   },
+  // ROUTE 1: grass with bush patches between PEBBLE TOWN (south) and MEGA MINES (north). MOUSTIES live in the bushes.
+  route1: {
+    name: 'ROUTE 1',
+    tiles: 'tilesTown', rustle: 'bushRustle', shade: '#2a6a30', music: 'overworld',
+    rows: [
+      'TTTTTTTTTTTXTTTTTTTTTTTT',
+      'TTTTTTTTTTT=TTTTTTTTTTTT',
+      'TTT.......,=......,..TTT',
+      'TT.BBBBB.*.=..........TT',
+      'TT.BBBBB...=..BBBBBB..TT',
+      'TT.BBBBB...=*.BBBBBB..TT',
+      'TT..BBBB...=..BBBBBB..TT',
+      'TT.........=...BBBB...TT',
+      'TT..,.======..........TT',
+      'TT....=..T..........*.TT',
+      'TT.*..=......BBBBBB...TT',
+      'TT....=.,....BBBBBB...TT',
+      'TT....=......BBBBBB...TT',
+      'TT.T..=======.BBBB....TT',
+      'TT..........=......,..TT',
+      'TT.BBBBBB...=.........TT',
+      'TT.BBBBBB...=...T.....TT',
+      'TT.BBBBBB.*.=......*..TT',
+      'TT..BBBB....=.........TT',
+      'TT..........=.BBBBBB..TT',
+      'TT........,.=.BBBBBB..TT',
+      'TT..*.......=.BBBBBB..TT',
+      'TT.......*..=.........TT',
+      'TTT.........=S..*....TTT',
+      'TTTTTTTTTTTT=TTTTTTTTTTT',
+      'TTTTTTTTTTTTXTTTTTTTTTTT',
+    ],
+    // chance per step in a bush
+    encounters: [
+      { species: 'moustie', chance: 0.15 },
+      { species: 'rasuitter', chance: 0.03 },
+    ],
+    warps: {
+      '12,25': { to: 'pebble', x: 13, y: 1, dir: 'down' },
+      '11,0': { to: 'mines', x: 10, y: 18, dir: 'up' },
+    },
+    sign: 'ROUTE 1\nMOUSTIES hide in the bushes, and sometimes even a RASUITTER. South: PEBBLE TOWN. North: MEGA MINES.',
+  },
+  // MEGA MINES: a dark cave with rails and glowing crystals. Wild creatures come out of the dark when you walk on the cave floor.
+  // T rock wall  . , cave floor  = rails  * small crystals  M big glowing crystal  S sign
+  mines: {
+    name: 'MEGA MINES',
+    tiles: 'tilesMine', rustle: 'bushRustle', shade: '#1e1a18', music: 'hyujal', walls: true, rails: true, miniBg: '#1e1a18',
+    rows: [
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'TTTTTTTTTTTTTTTTTTTTTT',
+      'TT.M....*.........M.TT',
+      'TT........,.........TT',
+      'TT...==========..*..TT',
+      'TT...=.........,....TT',
+      'TT,..=......*......,TT',
+      'TTTTT=.TTTTTTTT..TTTTT',
+      'TTTTT=.TTTTTTTT..TTTTT',
+      'TT...=.,..TTT......MTT',
+      'TT.*.=....TTT...*...TT',
+      'TT..,=....TTT.,.....TT',
+      'TT...=............*.TT',
+      'TT...======.........TT',
+      'TT........=TT....,..TT',
+      'TTM.....*.=TT.*.....TT',
+      'TT........=ST.......TT',
+      'TTTTTTTTTT=.TTTTTTTTTT',
+      'TTTTTTTTTT=.TTTTTTTTTT',
+      'TTTTTTTTTTXTTTTTTTTTTT',
+    ],
+    // chance per step on the cave floor (not on the rails)
+    encounterTiles: '.,', encounterFrom: 'cave',
+    encounters: [
+      { species: 'rasuitter', chance: 0.05 },
+      { species: 'moustie', chance: 0.03 },
+    ],
+    warps: { '10,19': { to: 'route1', x: 11, y: 1, dir: 'down' } },
+    sign: 'MEGA MINES\nKeep to the rails! On the cave floor, RASUITTERS and MOUSTIES come out of the dark. South: ROUTE 1.',
+  },
 };
-
 for (const [id, m] of Object.entries(MAPS)) {
   m.id = id;
   m.w = m.rows[0].length; m.h = m.rows.length;
@@ -201,6 +282,7 @@ const MINI_COLORS = {
   '~': '#3e9be0', '#': '#c68a4a', '|': '#c68a4a', 'Q': '#2fb5b5', 'R': '#2fb5b5',
 };
 const MINI_COLORS_MAP = {
+  mines: { '.': '#4e443b', ',': '#4e443b', '*': '#9a64dc', '=': '#a08060', 'X': '#a08060', 'T': '#1e1a18', 'M': '#c896ff', 'S': '#8a5a2c' },
   pebble: { '.': '#b4b4b8', ',': '#b4b4b8', '*': '#9cc488', '=': '#6e6660', 'P': '#6e6660', 'T': '#5c5a58', 'K': '#d8483a', 'O': '#8a5a2c', 'L': '#4a6a9a', 'S': '#8a5a2c' },
   hyujal: { '.': '#6b4f9e', ',': '#6b4f9e', '*': '#8e6cc4', '=': '#5a5f8c', 'X': '#5a5f8c', 'T': '#4a2580', 'B': '#9a62e0' },
   sea: { '=': '#f2db9a', '*': '#f2db9a', '.': '#8ed45a', ',': '#8ed45a', 'T': '#3fa34a' },
@@ -979,6 +1061,7 @@ const overworld = {
         if (ch === '*') idx = 3 + (Math.floor(this.t / 40) % 2);
         if (ch === 'M') idx = 7 + (Math.floor((this.t + tx * 13) / 36) % 2);
         if (ch === 'X' && m.exitTile) idx = m.exitTile;
+        if (ch === '=' && m.rails && !'=X'.includes(this.tileAt(tx, ty - 1)) && !'=X'.includes(this.tileAt(tx, ty + 1))) idx = 5;   // MEGA MINES: rails running sideways
         if (ch === 'B' && m.autumn) idx = AUTUMN_BUSH + autumnColor(tx, ty);
         if (ch === 'G') idx = 13 + (((tx >> 1) + (ty >> 1) + (tx * ty) % 3) % 2);   // HAUTAUSMAA: rounded gravestones and crosses mixed
         drawFrame(tiles, idx, 16, 16, sx, sy);

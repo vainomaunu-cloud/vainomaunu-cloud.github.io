@@ -42,6 +42,8 @@ const SPRITES = {
   squishroomAttack: 'sprites/squishroom_attack.png',
   squishroomBack: 'sprites/squishroom_back.png',
   squishroomBackAttack: 'sprites/squishroom_back_attack.png',
+  moustie: 'moustie.png',                 // 80x80 MOUSTIE (your own picture)
+  rasuitter: 'rasuitter.png',             // 80x80 RASUITTER (your own picture)
   jinglock: 'jinglock.png',                   // 80x80 JINGLOCK (your own picture), the key creature from the LAB
   duckonda: 'duckonda.png',               // 32x32 DUCKONDA front (your original, starter only)
   duckondaBlink: 'sprites/duckonda_blink.png',
@@ -109,6 +111,7 @@ const SPRITES = {
   cornRustle: 'sprites/corn_rustle.png',          // 3 frames: corn shaking when walked through
   barn: 'sprites/barn.png',                       // 64x64 red barn (4x3 tiles + roof)
   cow: 'sprites/cow.png',                         // 16x16 cow: right idle, right eating, left idle, left eating
+  tilesMine: 'sprites/tiles_mine.png',              // MEGA MINES: cave floor, rails, crystals and rock walls
   tilesPebble: 'sprites/tiles_pebble.png',          // PEBBLE TOWN: grey gravel, path, grass tufts and boulders
   tilesTown: 'sprites/tiles_town.png',            // VEYLORAN KYLÄ tiles (tiles.png + water 13-14 + fence pieces 15-19)
   houses: 'sprites/houses.png',                  // 5 houses 48x48 (red, blue, green, orange, purple roof)
@@ -169,7 +172,7 @@ const SHINY_FILES = {
   regiacid: 'regiaci kiiltävä (vain admin panelilla).png', regipsy: 'regipsy kiiltävä (vain admin panelilla).png', regismile: 'regismile kiiltävä (vain admin panelilla).png',
   moi: 'kiiltävä ampereem.png', amperite: 'kiiltävä amperite.png', zubug: 'kiiltävä zubug.png',
   golbug: 'kiiltävä golbug.png', squishroom: 'kiiltävä squishroom.png', shroocid: 'kiiltävä shroocid.png',
-  duckonda: 'duckonda kiiltävä.png', jinglock: 'kiiltävä jinglock.png',
+  duckonda: 'duckonda kiiltävä.png', jinglock: 'kiiltävä jinglock.png', moustie: 'kiiltävä moustie.png', rasuitter: 'kiiltävä rasuitter.png',
   virtuleast: 'virtuleast kiiltävä.png', droison: 'droison kiiltävä.png', golbuzz: 'golbuzz kiiltävä.png',
   algishiod: 'algishiod kiiltävä.png', amperitie: 'amperitie kiiltävä.png', dristiel: 'dristiel kiiltävä.png',
   dosolo: 'kiiltävä dosolo.png',

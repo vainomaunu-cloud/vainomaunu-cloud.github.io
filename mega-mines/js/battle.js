@@ -406,6 +406,21 @@ const SPECIES = {
     xpYield: 65, coins: 0, catchRate: 0, shinyChance: 1 / 100, feetY: 0,   // 1 in 100 is shiny (kiiltävä jinglock.png)
     sprites: { front: 'jinglock', blink: 'jinglock', hurt: 'jinglock', attack: 'jinglock', back: 'jinglock', backAttack: 'jinglock' },
   },
+  // ROUTE 1 and MEGA MINES (your own 80x80 pictures; every pose uses the same picture)
+  moustie: {
+    name: 'MOUSTIE',
+    base: { hp: 40, atk: 50, def: 40, spa: 35, spd: 40, spe: 70 },
+    moves: ['tackle', 'mudshot'],
+    xpYield: 50, coins: 25, catchRate: 0.7, feetY: 0,
+    sprites: { front: 'moustie', blink: 'moustie', hurt: 'moustie', attack: 'moustie', back: 'moustie', backAttack: 'moustie' },
+  },
+  rasuitter: {
+    name: 'RASUITTER',
+    base: { hp: 60, atk: 75, def: 60, spa: 70, spd: 60, spe: 80 },
+    moves: ['crunch', 'darkpulse', 'tackle'],
+    xpYield: 110, coins: 50, catchRate: 0.35, feetY: 0,
+    sprites: { front: 'rasuitter', blink: 'rasuitter', hurt: 'rasuitter', attack: 'rasuitter', back: 'rasuitter', backAttack: 'rasuitter' },
+  },
   // the starter: never appears in bushes, 1 in 10 is shiny
   duckonda: {
     name: 'DUCKONDA',
@@ -671,6 +686,7 @@ const speedOf =m => m.spe * (m.status === 'par' ? 0.5 : 1) * 2 / (2 - (m.speStag
 // battle background colours per map
 const BATTLE_BG = {
   forest: { sky: '#e4f2d0', far: '#b2dc98', near: '#95ca7c', ground: '#bfe39a', speck: '#a9d684', platDark: '#7fb85a', plat: '#98cf6c' },
+  mines: { sky: '#1e1a18', far: '#3a322c', near: '#4e443b', ground: '#5c5046', speck: '#9a64dc', platDark: '#3a322c', plat: '#6e6052', glow: true },   // MEGA MINES: dark cave walls, rock floor, glinting crystals
   meadow: { sky: '#fcecd2', far: '#f0c050', near: '#e07a2c', ground: '#f2b468', speck: '#e0964a', platDark: '#c46a24', plat: '#e08a3a' },   // OLYMPOKSEN NIITTY: autumn, orange grass and yellow / orange trees
   sparta: { sky: '#3a1e18', far: '#6a2a18', near: '#4a3a34', ground: '#5a4e48', speck: '#ff8a20', platDark: '#2e2624', plat: '#4a403a' },   // SPARTA: smoky red sky, ash ground with embers
   temple: { sky: '#d8b0e4', far: '#a878c0', near: '#8752b4', ground: '#c89ad8', speck: '#b48ad4', platDark: '#6a3a94', plat: '#a47cc0', glow: true },
@@ -826,7 +842,7 @@ const battle = {
     } else if (this.kind === 'regi') {
       yield* textBox.say(`${foe.name} woke up on its stone pedestal!`);
     } else {
-      yield* textBox.say(this.from === 'fish' ? `A wild ${foe.name} rose from the water!` : this.from === 'palm' ? `A wild ${foe.name} swooped down from a palm!` : this.from === 'space' ? `ULTRA BEAST ${foe.name} attacked you!` : this.from === 'walk' ? `A wild ${foe.name} attacked you!` : this.from === 'surf' ? `A wild ${foe.name} rose from the waves!` : this.from === 'ash' ? `A wild ${foe.name} crawled out of the hot ashes!` : `A wild ${foe.name} jumped out of the bush!`);
+      yield* textBox.say(this.from === 'fish' ? `A wild ${foe.name} rose from the water!` : this.from === 'palm' ? `A wild ${foe.name} swooped down from a palm!` : this.from === 'space' ? `ULTRA BEAST ${foe.name} attacked you!` : this.from === 'walk' ? `A wild ${foe.name} attacked you!` : this.from === 'surf' ? `A wild ${foe.name} rose from the waves!` : this.from === 'ash' ? `A wild ${foe.name} crawled out of the hot ashes!` : this.from === 'cave' ? `A wild ${foe.name} came out of the dark!` : `A wild ${foe.name} jumped out of the bush!`);
     }
     if (foe.shiny) yield* textBox.say(`Wow! It is a SHINY ${foe.name}!`);
     yield* tween(18, k => { this.trainer.x = Math.round(36 - 110 * k); });
