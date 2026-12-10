@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
+<meta http-equiv="Pragma" content="no-cache">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#14141c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="sprites/icon_64.png">
+<link rel="apple-touch-icon" href="sprites/icon_192.png">
+<title>Mega Mines</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #14141c; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center;
+         font-family: system-ui, sans-serif; color: #9aa3b5; }
+  canvas { image-rendering: crisp-edges; image-rendering: pixelated; background: #000;
+           box-shadow: 0 0 0 4px #2a2a38; }
+  #help { margin-top: 14px; font-size: 13px; }
+  kbd { background: #2a2a38; color: #dde; border-radius: 3px; padding: 1px 5px; font-size: 12px; }
+  #error { color: #ff8080; white-space: pre-wrap; max-width: 640px; }
+
+  /* save button */
+  #saveBar { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-size: 13px; min-height: 34px; }
+  #saveBtn { font: 600 14px system-ui, sans-serif; color: #fff; background: #2f8a3a; border: 2px solid #5cc46a;
+             border-radius: 8px; padding: 6px 14px; cursor: pointer; touch-action: manipulation; }
+  #saveBtn:hover, #invBtn:hover { filter: brightness(1.15); }
+  #invBtn { font: 600 14px system-ui, sans-serif; color: #fff; background: #8a5a2c; border: 2px solid #c68a4a;
+            border-radius: 8px; padding: 6px 14px; cursor: pointer; touch-action: manipulation; }
+  #invBtn:active { transform: scale(0.96); }
+  #installBtn, #dlBtn { font: 600 14px system-ui, sans-serif; color: #fff; background: #3a6aa8; border: 2px solid #6a9ad8;
+                       border-radius: 8px; padding: 6px 12px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  #dlBtn { background: #3a4260; border-color: #6a74a0; }
+  #installBtn:hover, #dlBtn:hover { filter: brightness(1.15); }
+  #installBtn[hidden] { display: none; }
+  body.touch #dlBtn { display: none; }   /* phones: use 📲 Install instead of a ZIP */
+  body.touch:not(.portrait) #installBtn { width: 130px; }
+  body.touch:not(.portrait) #saveBar button { width: 130px; }
+  #saveBtn:active { transform: scale(0.96); }
+  #saveMsg.bad { color: #ff9a8a; }
+  body.touch.portrait #saveBar { margin-top: 14px; }
+  body.touch:not(.portrait) #saveBar { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right));
+                                      margin: 0; flex-direction: column; align-items: flex-end; gap: 4px; max-width: 170px; }
+  body.touch:not(.portrait) #saveMsg { text-align: right; font-size: 12px; }
+  #codeForm { margin: 0 0 0 auto; display: flex; gap: 4px; align-items: center; }
+  #codeOk { font: 600 13px system-ui, sans-serif; color: #fff; background: #3a4260; border: 1px solid #6a74a0; border-radius: 6px;
+            padding: 5px 10px; cursor: pointer; touch-action: manipulation; }
+  body.touch:not(.portrait) #saveBar #codeOk { width: auto; }
+  #codeInput { width: 110px; font: 14px system-ui, sans-serif; padding: 5px 8px; border-radius: 6px; border: 1px solid #3a4060;
+               background: #161822; color: #dde; -webkit-user-select: text; user-select: text; touch-action: manipulation; }
+  #codeInput.bad { border-color: #e06060; }
+  body.touch:not(.portrait) #codeForm { margin: 0; }
+  body.touch.portrait #saveBar { flex-wrap: wrap; row-gap: 8px; }
+  body.touch.portrait #saveMsg { flex: 1; min-width: 120px; }
+  body.touch.portrait #codeForm { flex-basis: 100%; margin: 0; }
+  body.touch.portrait #codeInput { width: 140px; }
+  body.touch:not(.portrait) #codeInput { width: 120px; box-sizing: border-box; }
+
+  /* ---------- on-screen controls (phones and tablets) ---------- */
+  #touch { display: none; }
+  body.touch { touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none;
+               -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overflow: hidden; }
+  body.touch #help { display: none; }
+  body.touch #touch { display: block; }
+  body.touch.portrait { justify-content: flex-start; padding-top: max(12px, env(safe-area-inset-top)); box-sizing: border-box; }
+
+  .pad { position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); touch-action: none; }
+  #dpad { left: max(16px, env(safe-area-inset-left)); width: 150px; height: 150px; }
+  #dpad div { position: absolute; background: #2e3346; border: 2px solid #4a5170; border-radius: 10px;
+              width: 48px; height: 48px; box-sizing: border-box; }
+  #dpad .up { left: 51px; top: 0; } #dpad .down { left: 51px; bottom: 0; }
+  #dpad .left { left: 0; top: 51px; } #dpad .right { right: 0; top: 51px; }
+  #dpad .mid { left: 51px; top: 51px; background: #262a3a; border-color: #262a3a; }
+  #dpad div.on { background: #5a6488; }
+  #dpad .up::after, #dpad .down::after, #dpad .left::after, #dpad .right::after {
+    content: ''; position: absolute; left: 50%; top: 50%; border: 9px solid transparent; transform: translate(-50%, -50%); }
+  #dpad .up::after { border-bottom-color: #c8cee0; margin-top: -4px; }
+  #dpad .down::after { border-top-color: #c8cee0; margin-top: 4px; }
+  #dpad .left::after { border-right-color: #c8cee0; margin-left: -4px; }
+  #dpad .right::after { border-left-color: #c8cee0; margin-left: 4px; }
+
+  #buttons { right: max(16px, env(safe-area-inset-right)); width: 170px; height: 150px; }
+  .btn { position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+         font-weight: 700; color: #fff; box-sizing: border-box; touch-action: none; }
+  .btn.on { filter: brightness(1.35); transform: scale(0.94); }
+  #btnA { right: 0; top: 18px; width: 72px; height: 72px; background: #d8443a; border: 3px solid #f08a80; font-size: 26px; }
+  #btnB { right: 82px; top: 62px; width: 62px; height: 62px; background: #3a6ad8; border: 3px solid #8aa8f0; font-size: 22px; }
+  #btnF { right: 92px; top: 0; width: 46px; height: 46px; background: #2e8a7a; border: 2px solid #6cc8b8; font-size: 13px; }
+  #btnM { right: 10px; top: 104px; width: 44px; height: 44px; background: #4a4f66; border: 2px solid #7a809a; font-size: 18px; }
+</style>
+</head>
+<body>
+<canvas id="game" width="240" height="160"></canvas>
+<div id="saveBar"><button id="saveBtn" type="button">💾 Save</button><button id="invBtn" type="button">🎒 Bag</button><button id="installBtn" type="button" hidden>📲 Install</button><a id="dlBtn" href="https://github.com/vainomaunu-cloud/legends-veylora/archive/refs/heads/main.zip" download title="Download the whole game as a ZIP file. Unzip it and open index.html to play without the internet.">⬇ Download game</a><span id="saveMsg"></span><form id="codeForm" autocomplete="off"><input id="codeInput" type="text" placeholder="Code" aria-label="Code" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button id="codeOk" type="submit">OK</button></form></div>
+<div id="help"><kbd>Arrows</kbd> / <kbd>WASD</kbd> move · <kbd>Z</kbd> / <kbd>Enter</kbd> OK · <kbd>X</kbd> / <kbd>Esc</kbd> back · <kbd>F</kbd> fish · <kbd>M</kbd> music on/off</div>
+<div id="error"></div>
+<div id="touch">
+  <div id="dpad" class="pad">
+    <div class="up"></div><div class="left"></div><div class="mid"></div><div class="right"></div><div class="down"></div>
+  </div>
+  <div id="buttons" class="pad">
+    <div class="btn" id="btnF" data-key="KeyF">FISH</div>
+    <div class="btn" id="btnA" data-key="KeyZ">A</div>
+    <div class="btn" id="btnB" data-key="KeyX">B</div>
+    <div class="btn" id="btnM" data-key="KeyM">♪</div>
+  </div>
+</div>
+<script>window.GAME_VERSION = '202612051500';   // changed on every publish so phones and browsers load the new files</script>
+<script src="js/font.js?v=202612051500"></script>
+<script src="js/core.js?v=202612051500"></script>
+<script src="js/touch.js?v=202612051500"></script>
+<script src="js/music.js?v=202612051500"></script>
+<script src="js/overworld.js?v=202612051500"></script>
+<script src="js/battle.js?v=202612051500"></script>
+<script src="js/save.js?v=202612051500"></script>
+<script src="js/main.js?v=202612051500"></script>
+<script src="js/admin.js?v=202612051500"></script>
+<script src="js/inventory.js?v=202612051500"></script>
+<script src="js/pcscreen.js?v=202612051500"></script>
+<script src="js/dex.js?v=202612051500"></script>
+<script src="js/app.js?v=202612051500"></script>
+</body>
+</html>

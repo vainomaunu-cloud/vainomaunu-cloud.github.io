@@ -1,0 +1,14 @@
+{
+  "name": "Mega Mines",
+  "short_name": "Mega Mines",
+  "description": "A small creature game: walk, battle and catch creatures.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14141c",
+  "theme_color": "#14141c",
+  "icons": [
+    { "src": "sprites/icon_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "sprites/icon_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

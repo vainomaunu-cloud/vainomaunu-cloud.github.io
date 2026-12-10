@@ -134,7 +134,7 @@
     /* ---------- kasetit ---------- */
     .shelf {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 340px)); justify-content: center;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 36px;
       width: 100%; max-width: 1280px;
       margin-top: 72px;
@@ -283,7 +283,7 @@
     }
 
     @media (min-width: 901px) and (max-width: 1150px) {
-      .shelf { grid-template-columns: repeat(3, minmax(0, 300px)); justify-content: center; gap: 56px 32px; }
+      .shelf { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 56px 44px; }
     }
     @media (max-width: 900px) {
       .shelf { grid-template-columns: repeat(auto-fit, minmax(260px, 340px)); justify-content: center; gap: 56px 32px; }
@@ -373,6 +373,20 @@
               <h2>Browt Simulator</h2>
             </div>
             <p>Seikkaile Browtina eri asuissa ja selvitä kaikki kentät.</p>
+            <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+      <div class="slot" style="--i:3; --acc:#9aa4b8; --btn:#fff1d0">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/mega-mines/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/mega-mines/jinglock.png" alt="" width="112" height="112"></div>
+              <h2>Mega Mines</h2>
+            </div>
+            <p>Herää kivisessä PEBBLE TOWNissa, käy Professori Kuusen labrassa ja katso, mitä hänen pudottamilleen avaimille tapahtuu.</p>
             <span class="play">PELAA <b>▶</b></span>
           </div>
         </a>
