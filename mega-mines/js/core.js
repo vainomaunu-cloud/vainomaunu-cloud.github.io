@@ -2,6 +2,9 @@
 const W = 240, H = 160, TILE = 16;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
+// the screen has twice the pixels of the game grid (W x H): everything is drawn 2x, so big creature pictures can be shown at half size without losing any pixels
+const SHARP = 2;
+canvas.width = W * SHARP; canvas.height = H * SHARP;
 
 function fitCanvas() {
   const dpr = window.devicePixelRatio || 1;

@@ -301,6 +301,7 @@ function update() {
 }
 
 function render() {
+  ctx.setTransform(SHARP, 0, 0, SHARP, 0, 0);
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
   if (SCENES[game.view]) SCENES[game.view].draw();

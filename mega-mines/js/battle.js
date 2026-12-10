@@ -657,7 +657,8 @@ const beastCharmSpecies = () => catchableSpecies().filter(id => SPECIES[id].ultr
 const FIRE = ['#fff06a', '#ffb43d', '#ff7a2a', '#dd3d3d'];
 // shiny creatures use the 'shiny_' version of every sprite
 // size on screen of a creature picture: 32x32 ones are drawn twice as big, bigger ones (48x48 in LEGENDS OLYMPOS) as they are
-const monSize = img => (img.height <= 32 ? img.height * 2 : img.height);
+// 32x32 pictures drawn 2x, 48x48 as they are, big ones (64 px and up, like JINGLOCK 80x80) at half size: on the sharp screen every pixel still shows
+const monSize = img => (img.height <= 32 ? img.height * 2 : img.height >= 64 ? img.height / SHARP : img.height);
 const spriteKey = (mon, key) => (mon.shiny && IMG['shiny_' + key] ? 'shiny_' + key : key);
 // a species can only be shiny when its "kiiltävä ..." picture is in the game
 const hasShinyArt = id => !!IMG['shiny_' + SPECIES[id].sprites.front];
