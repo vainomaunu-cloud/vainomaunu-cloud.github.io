@@ -52,7 +52,7 @@ const POKEMONIT = [
       "Puzzlerigus is born from the soul of a person who loved puzzles more than anything. When they died, their soul could not find peace, because one puzzle was left unfinished.",
       "Its body is made of scattered puzzle pieces that never fit together. It thinks endlessly, trying to solve itself, but it can never see the whole picture from inside its own mind.",
       "Puzzlerigus can never solve its puzzle alone. It will try forever, piece after piece, and always fail.",
-      "Only two beings can help it: a Trainer who sits beside it and patiently helps it piece by piece, or a Mindorogos who has already found peace and returns to help others.",
+      "Only two beings can help it: a Trainer who sits beside it and patiently helps it piece by piece, or a Mindorogas who has already found peace and returns to help others.",
       "When someone finally helps it, Puzzlerigus cries with relief. Its endless thinking stops. Its puzzle is complete.",
       "And then, it evolves.",
     ],
@@ -64,7 +64,31 @@ const POKEMONIT = [
       nimi: "Puzzle Boom",
       selitys: "Does a lot of damage to the opponent and a little to itself.",
     },
-    kehittyy: "?",
+    kehittyy: "Mindorogas",
+  },
+  {
+    numero: 3,
+    nimi: "Mindorogas",
+    kuva: "kuvat/mindorogas.png",
+    kortti: "mindorogas.png",
+    tyypit: ["Psychic", "Ghost"],
+    kuvaus: [
+      "When Puzzlerigus finally finds someone who helps it complete its puzzle, its endless thinking stops.",
+      "Its scattered pieces click into place. Its mind becomes quiet for the first time.",
+      "It evolves into Mindorogas.",
+      "Mindorogas is completely calm. It floats silently and listens. It no longer worries about where its own pieces belong, because it is already whole.",
+      "Now it spends its life searching for other Puzzlerigus who are still trapped in their thinking.",
+      "It sits beside them, gently helps them place their pieces, and stays until their puzzle is complete.",
+      "Mindorogas knows that no puzzle can be solved alone.",
+    ],
+    kyky: {
+      nimi: "Puzzling Mind",
+      selitys: "Randomizes every Pokémon's type and their attacks.",
+    },
+    erikoisliike: {
+      nimi: "Puzzle Boom",
+      selitys: "Does a lot of damage to the opponent and a bit to itself.",
+    },
   },
 ];
 
