@@ -134,8 +134,8 @@
     /* ---------- kasetit ---------- */
     .shelf {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 28px;
+      grid-template-columns: repeat(3, minmax(0, 340px));
+      gap: 56px 44px; justify-content: center;
       width: 100%; max-width: 1480px;
       margin-top: 72px;
     }
@@ -282,9 +282,6 @@
       text-shadow: 2px 2px 0 var(--ink);
     }
 
-    @media (min-width: 1151px) and (max-width: 1400px) {
-      .shelf { grid-template-columns: repeat(3, minmax(0, 340px)); justify-content: center; gap: 56px 40px; }
-    }
     @media (min-width: 901px) and (max-width: 1150px) {
       .shelf { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 56px 44px; }
     }
@@ -406,6 +403,21 @@
             </div>
             <p>Evoluutiopeli: synny meren pohjalla, syö ötököitä, kehitä uusia ruumiinosia ja ui pintaan asti.</p>
             <span class="play">PELAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="slot" style="--i:5; --acc:#e8473a; --btn:#fff1d0">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/pokedex/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/pokedex/kuvat/puzzlerigus.png" alt="" width="112" height="112" style="image-rendering: auto"></div>
+              <h2>Pokédex</h2>
+            </div>
+            <p>Omat keksityt pokemonit: tyypit, tarinat, kyvyt ja erikoisliikkeet. Ensimmäisenä Puzzlerigus.</p>
+            <span class="play">AVAA <b>▶</b></span>
           </div>
         </a>
       </div>
