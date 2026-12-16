@@ -3,17 +3,15 @@
 
   const $ = (id) => document.getElementById(id);
   const listEl = $("list");
-  const infoEl = $("info");
-  const artEl = $("art");
-  const screenEl = artEl.parentElement;
-  const screenNoEl = $("screenNo");
+  const cardEl = $("card");
+  const evoEl = $("evo");
   const namePlateEl = $("namePlate");
   const speakBtn = $("speakBtn");
   const cardBtn = $("cardBtn");
   const cardDialog = $("cardDialog");
   const cardImg = $("cardImg");
 
-  // ----- Build the slots: drawn Pokémon + a few "???" places waiting for new drawings
+  // ----- Slots: drawn Pokémon + a few "???" places waiting for new drawings
   const drawn = [...POKEMONIT].sort((a, b) => a.numero - b.numero);
   const highest = drawn.length ? drawn[drawn.length - 1].numero : 0;
   const slotCount = Math.max(6, highest + 2);
@@ -21,6 +19,8 @@
   for (let n = 1; n <= slotCount; n++) {
     slots.push(drawn.find((p) => p.numero === n) || { numero: n, tuntematon: true });
   }
+  const byName = (name) =>
+    drawn.find((p) => p.nimi.toLowerCase() === String(name || "").toLowerCase());
 
   let current = -1;
 
@@ -36,7 +36,6 @@
         ? '<span class="thumb-unknown">?</span>'
         : `<img src="${esc(p.kuva)}" alt="" loading="lazy">`;
       return `<li><button class="entry${p.tuntematon ? " is-unknown" : ""}" type="button" data-index="${i}">
-          <span class="arrow">▶</span>
           <span class="thumb">${thumb}</span>
           <span class="no">No.${pad(p.numero)}</span>
           <span class="name">${p.tuntematon ? "?????" : esc(p.nimi)}</span>
@@ -48,47 +47,89 @@
     const btn = e.target.closest(".entry");
     if (!btn) return;
     select(Number(btn.dataset.index));
-    if (window.matchMedia("(max-width: 860px)").matches) {
-      screenEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      cardEl.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
 
-  // ----- Info screen
-  function typeBadge(name) {
+  // ----- The card on the screen (same layout as the drawn cards)
+  function typeIcon(name) {
     const t = TYYPIT[name] || {};
-    const icon = t.ikoni ? `<img src="${esc(t.ikoni)}" alt="">` : "";
-    return `<span class="type${icon ? " has-icon" : ""}" style="--type-color:${esc(t.vari || "#777")}">${icon}<span>${esc(name)}</span></span>`;
+    const pic = t.ikoni
+      ? `<img src="${esc(t.ikoni)}" alt="">`
+      : `<span class="type-dot" style="--type-color:${esc(t.vari || "#888")}"></span>`;
+    return `<span class="type" title="${esc(name)}">${pic}<span class="type-name">${esc(name)}</span></span>`;
   }
 
   function statBlock(label, stat) {
     if (!stat || !stat.nimi) return "";
-    return `<section class="stat">
-        <h3 class="label">${label}</h3>
-        <p class="stat-name">${esc(stat.nimi)}</p>
+    return `<div class="stat">
+        <p class="stat-title">${label}:<b>${esc(stat.nimi)}</b></p>
         ${stat.selitys ? `<p>${esc(stat.selitys)}</p>` : ""}
-      </section>`;
+      </div>`;
   }
 
-  function renderInfo(p) {
+  function renderCard(p) {
+    const no = `<span class="card-no">No.${pad(p.numero)}</span>`;
     if (p.tuntematon) {
-      return `<div class="info-head"><span class="info-no">No.${pad(p.numero)}</span><h2>?????</h2></div>
-        <p class="empty-note">No data.</p>
-        <p class="empty-note">This Pokémon has not been drawn yet!</p>`;
+      return `${no}
+        <h2 class="card-name">?????</h2>
+        <div class="card-text"><p>No data.</p><p>This Pokémon has not been drawn yet!</p></div>
+        <div class="card-art"><span class="unknown">?</span></div>`;
     }
-    const kuvaus = Array.isArray(p.kuvaus) ? p.kuvaus : p.kuvaus ? [p.kuvaus] : [];
-    return `<div class="info-head"><span class="info-no">No.${pad(p.numero)}</span><h2>${esc(p.nimi)}</h2></div>
-      <div class="types">${(p.tyypit || []).map(typeBadge).join("")}</div>
-      ${kuvaus.length ? `<h3 class="label">Pokédex entry</h3>
-      <div class="entry-text">${kuvaus.map((t) => `<p>${esc(t)}</p>`).join("")}</div>` : ""}
-      ${statBlock("Ability", p.kyky)}
-      ${statBlock("Signature move", p.erikoisliike)}`;
+    const kuvaus = [].concat(p.kuvaus || []);
+    return `${no}
+      <h2 class="card-name">${esc(p.nimi)}</h2>
+      <div class="card-text">${kuvaus.map((t) => `<p>${esc(t)}</p>`).join("")}</div>
+      <div class="card-types">${(p.tyypit || []).map(typeIcon).join("")}</div>
+      <div class="card-stats">${statBlock("ability", p.kyky)}${statBlock("signature move", p.erikoisliike)}</div>
+      <div class="card-art"><img src="${esc(p.kuva)}" alt="${esc(p.nimi)}"></div>`;
   }
 
-  function renderArt(p) {
-    artEl.innerHTML = p.tuntematon
-      ? '<span class="unknown">?</span>'
-      : `<img src="${esc(p.kuva)}" alt="${esc(p.nimi)}">`;
+  // ----- Evolution chain
+  function chainFor(p) {
+    let root = p;
+    const seen = new Set([p]);
+    for (;;) {
+      const before = drawn.find((q) => byName(q.kehittyy) === root);
+      if (!before || seen.has(before)) break;
+      seen.add(before);
+      root = before;
+    }
+    const chain = [root];
+    let step = root;
+    while (step.kehittyy) {
+      const next = byName(step.kehittyy);
+      if (!next || chain.includes(next)) {
+        chain.push({ tuntematon: true, nimi: step.kehittyy === "?" ? "?" : step.kehittyy });
+        break;
+      }
+      chain.push(next);
+      step = next;
+    }
+    return chain;
   }
+
+  function renderEvo(p) {
+    if (p.tuntematon) return '<span class="evo-none">?</span>';
+    const chain = chainFor(p);
+    if (chain.length < 2) return '<span class="evo-none">does not evolve</span>';
+    return chain
+      .map((q) => {
+        if (q.tuntematon) {
+          return `<span class="evo-step"><span class="evo-q">?</span><span>${q.nimi === "?" ? "???" : esc(q.nimi)}</span></span>`;
+        }
+        const i = slots.indexOf(q);
+        return `<button class="evo-step${q === p ? " is-current" : ""}" type="button" data-index="${i}">
+            <img src="${esc(q.kuva)}" alt=""><span>${esc(q.nimi)}</span></button>`;
+      })
+      .join('<span class="evo-arrow" aria-hidden="true">→</span>');
+  }
+
+  evoEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button.evo-step");
+    if (btn) select(Number(btn.dataset.index));
+  });
 
   function restart(el, cls) {
     el.classList.remove(cls);
@@ -109,17 +150,14 @@
     const active = listEl.querySelector(`.entry[data-index="${i}"]`);
     if (active) active.scrollIntoView({ block: "nearest" });
 
-    screenNoEl.textContent = "No." + pad(p.numero);
     namePlateEl.textContent = p.tuntematon ? "?????" : p.nimi;
-    infoEl.innerHTML = renderInfo(p);
-    infoEl.scrollTop = 0;
-    renderArt(p);
+    cardEl.innerHTML = renderCard(p);
+    evoEl.innerHTML = renderEvo(p);
     cardBtn.disabled = !p.kortti;
 
     if (changed) {
-      restart(artEl, "reveal");
-      restart(screenEl, "flash");
-      restart(infoEl, "fade");
+      restart(cardEl, "reveal");
+      restart(cardEl, "flash");
       restart(document.body, "blink");
     }
 

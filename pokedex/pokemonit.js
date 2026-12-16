@@ -5,13 +5,17 @@
 //  Uuden pokemonin lisääminen:
 //   1. Laita pokemonin kuva kansioon "kuvat" (esim. kuvat/mindorogos.png).
 //      Paras on kuva, jossa on pelkkä pokemon ilman tekstejä.
-//   2. Kopioi alta koko Puzzlerigus-lohko { ... }, liitä se listan loppuun
+//   2. Kopioi alta yksi lohko { ... }, liitä se listan loppuun
 //      ja vaihda tiedot. Muista pilkku lohkojen väliin!
 //   3. Päivitä sivu selaimessa.
 //
-//  "numero" kertoo paikan listassa (1 = No.001, 2 = No.002 ...).
-//  "kortti" on vapaaehtoinen: koko piirretty kortti, joka aukeaa
-//  "Show card" -napista. Jos korttia ei ole, jätä rivi pois.
+//  "numero"       paikka listassa (1 = No.001, 2 = No.002 ...)
+//  "kortti"       koko piirretty kortti, joka aukeaa "Show card" -napista
+//                 (vapaaehtoinen, jätä pois jos korttia ei ole)
+//  "kehittyy"     minkä pokemonin nimeksi tämä kehittyy. "?" tarkoittaa,
+//                 että kehittyy, mutta seuraavaa ei ole vielä piirretty.
+//                 Jätä pois, jos pokemon ei kehity.
+//  "erikoisliike" vapaaehtoinen
 //
 //  Tyypit kirjoitetaan englanniksi (Fire, Water, Grass ...).
 //  Lista tyypeistä ja niiden väreistä on tämän tiedoston lopussa.
@@ -20,6 +24,26 @@
 const POKEMONIT = [
   {
     numero: 1,
+    nimi: "Puzly",
+    kuva: "kuvat/puzly.png",
+    kortti: "puzly.png",
+    tyypit: ["Psychic"],
+    kuvaus: [
+      "Puzly is a single puzzle piece that fell out of its puzzle and got lost.",
+      "It has only one eye, because it can only see one small part of the whole picture. It wanders around Veylora, looking for the place where it belongs.",
+      "It is small, shy, and very curious. It tries to fit itself into everything - into doors, into windows, into other Pokémon's puzzles - but it never fits quite right.",
+      "When Puzly finds other lost pieces and sticks together with them, it starts to think and think and think.",
+      "It wants so badly to be complete, that its thinking never stops.",
+      "And when it has gathered enough pieces, it evolves into Puzzlerigus.",
+    ],
+    kyky: {
+      nimi: "Puzzling Mind",
+      selitys: "Randomizes every Pokémon's type and their attacks.",
+    },
+    kehittyy: "Puzzlerigus",
+  },
+  {
+    numero: 2,
     nimi: "Puzzlerigus",
     kuva: "kuvat/puzzlerigus.png",
     kortti: "puzzlerigus.png",
@@ -40,6 +64,7 @@ const POKEMONIT = [
       nimi: "Puzzle Boom",
       selitys: "Does a lot of damage to the opponent and a little to itself.",
     },
+    kehittyy: "?",
   },
 ];
 
