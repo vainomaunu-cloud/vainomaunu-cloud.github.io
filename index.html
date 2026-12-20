@@ -282,7 +282,9 @@
       text-shadow: 2px 2px 0 var(--ink);
     }
 
+    @media (min-width: 1151px) { .slot:last-child:nth-child(3n+1) { grid-column: 2; } }
     @media (min-width: 901px) and (max-width: 1150px) {
+      .slot:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 340px; }
       .shelf { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 56px 44px; }
     }
     @media (max-width: 900px) {
@@ -418,6 +420,21 @@
             </div>
             <p>Omat keksityt pokemonit: tyypit, tarinat, kyvyt ja erikoisliikkeet. Ensimmäisenä Puzzlerigus.</p>
             <span class="play">AVAA <b>▶</b></span>
+          </div>
+        </a>
+      </div>
+
+      <div class="slot" style="--i:6; --acc:#ec6fb4; --btn:#5fe8ff">
+        <span class="cursor" aria-hidden="true"></span>
+        <a class="cart" href="/mushroom-wonderlands/">
+          <div class="shell">
+            <div class="grip" aria-hidden="true"></div>
+            <div class="label">
+              <div class="art"><img src="/mushroom-wonderlands/icon.svg" alt="" width="112" height="112"></div>
+              <h2>Mushroom Wonderlands</h2>
+            </div>
+            <p>Pieni sieni, iso metsä. Riko ja rakenna, taistele jättiötököitä vastaan ja ratsasta heinäsirkoilla.</p>
+            <span class="play">PELAA <b>▶</b></span>
           </div>
         </a>
       </div>

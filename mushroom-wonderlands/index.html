@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mushroom Wonderlands</title>
+<meta name="claude:search" content="A Minecraft-like voxel sandbox game in the browser where you play a tiny mushroom character in endless procedurally generated forests. Explore a giant dark tree forest and a glowing purple, pink and blue mushroom forest, break and build 24-pixel blocks, fight giant bugs, and tame and ride grasshoppers using hay from mushroom village farms. Several saved worlds, creative and survival modes, first and third person view, Finnish-language interface.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="gl" class="dim"></canvas>
+
+<!-- ============ Päävalikko ============ -->
+<section id="menu" class="screen">
+  <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" shape-rendering="crispEdges">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0d0720"/><stop offset=".55" stop-color="#341a57"/><stop offset="1" stop-color="#7d3772"/>
+      </linearGradient>
+      <radialGradient id="glowP" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ac2" stop-opacity=".55"/><stop offset="1" stop-color="#ff7ac2" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowB" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5fd8ff" stop-opacity=".6"/><stop offset="1" stop-color="#5fd8ff" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g fill="#fff6e8">
+      <rect x="120" y="80" width="4" height="4"/><rect x="300" y="160" width="4" height="4"/><rect x="460" y="60" width="6" height="6"/><rect x="640" y="130" width="4" height="4"/>
+      <rect x="900" y="70" width="4" height="4"/><rect x="1080" y="150" width="6" height="6"/><rect x="1240" y="90" width="4" height="4"/><rect x="1420" y="170" width="4" height="4"/>
+      <rect x="1500" y="60" width="4" height="4"/><rect x="220" y="250" width="4" height="4"/><rect x="760" y="240" width="4" height="4"/><rect x="1340" y="260" width="4" height="4"/>
+    </g>
+    <rect x="1240" y="120" width="72" height="72" fill="#e9e6f5"/><rect x="1258" y="138" width="14" height="14" fill="#c9c3dd"/><rect x="1286" y="162" width="10" height="10" fill="#c9c3dd"/>
+    <path d="M0 640 L160 600 L340 620 L520 580 L700 610 L900 570 L1100 600 L1300 560 L1600 600 L1600 900 L0 900Z" fill="#2a1540"/>
+    <!-- pimeät jättipuut vasemmalla -->
+    <g fill="#120d1a">
+      <rect x="70" y="360" width="56" height="420"/><rect x="250" y="300" width="70" height="480"/>
+      <path d="M-40 420 h300 v-60 h-40 v-60 h-180 v60 h-80Z"/><path d="M150 360 h290 v-70 h-50 v-60 h-170 v60 h-70Z"/>
+    </g>
+    <!-- jättisienet -->
+    <ellipse cx="1180" cy="420" rx="260" ry="200" fill="url(#glowB)"/>
+    <ellipse cx="560" cy="470" rx="230" ry="190" fill="url(#glowP)"/>
+    <rect x="1160" y="420" width="44" height="380" fill="#efe2cc"/><rect x="1160" y="420" width="12" height="380" fill="#d8c8ae"/>
+    <path d="M1010 440 h340 v-24 h-24 v-24 h-28 v-24 h-48 v-16 h-140 v16 h-48 v24 h-28 v24 h-24Z" fill="#3f8cf0"/>
+    <g fill="#a8f6ff"><rect x="1080" y="400" width="20" height="16"/><rect x="1160" y="372" width="24" height="16"/><rect x="1260" y="404" width="20" height="16"/></g>
+    <rect x="1010" y="440" width="340" height="10" fill="#2b5fae"/>
+    <rect x="540" y="480" width="34" height="320" fill="#efe2cc"/>
+    <path d="M440 488 h236 v-28 h-20 v-28 h-30 v-24 h-136 v24 h-30 v28 h-20Z" fill="#ec6fb4"/>
+    <g fill="#ffe6f3"><rect x="490" y="448" width="18" height="16"/><rect x="560" y="418" width="22" height="14"/><rect x="618" y="460" width="16" height="14"/></g>
+    <rect x="1420" y="560" width="26" height="240" fill="#efe2cc"/>
+    <path d="M1360 566 h146 v-24 h-20 v-24 h-106 v24 h-20Z" fill="#8d4fd8"/>
+    <rect x="770" y="610" width="20" height="190" fill="#efe2cc"/>
+    <path d="M730 616 h100 v-20 h-16 v-18 h-68 v18 h-16Z" fill="#8d4fd8"/>
+    <!-- maa -->
+    <rect y="780" width="1600" height="120" fill="#5b3d78"/><rect y="780" width="1600" height="14" fill="#8a5fb0"/>
+    <g fill="#7a4fa0"><rect x="60" y="800" width="30" height="10"/><rect x="420" y="820" width="40" height="10"/><rect x="980" y="810" width="30" height="10"/><rect x="1320" y="830" width="40" height="10"/></g>
+    <g fill="#5fe8ff"><rect x="380" y="768" width="8" height="12"/><rect x="900" y="766" width="10" height="14"/><rect x="1500" y="768" width="8" height="12"/></g>
+    <g fill="#ff8fd0"><rect x="680" y="768" width="8" height="12"/><rect x="1100" y="766" width="10" height="14"/></g>
+    <!-- sieniukkeli -->
+    <g transform="translate(860 700)">
+      <rect x="10" y="64" width="12" height="16" fill="#a0724c"/><rect x="30" y="64" width="12" height="16" fill="#a0724c"/>
+      <rect x="6" y="34" width="40" height="32" fill="#f3e9d6"/><rect x="-4" y="38" width="10" height="24" fill="#f3e9d6"/><rect x="46" y="38" width="10" height="24" fill="#f3e9d6"/>
+      <rect x="8" y="22" width="36" height="14" fill="#f3e9d6"/><rect x="15" y="25" width="6" height="8" fill="#1a1012"/><rect x="31" y="25" width="6" height="8" fill="#1a1012"/>
+      <rect x="-14" y="6" width="80" height="18" fill="#e0453c"/><rect x="0" y="-4" width="52" height="10" fill="#e0453c"/>
+      <rect x="4" y="10" width="10" height="6" fill="#fff4ea"/><rect x="34" y="-2" width="10" height="6" fill="#fff4ea"/><rect x="52" y="12" width="8" height="6" fill="#fff4ea"/>
+    </g>
+    <!-- heinäsirkka -->
+    <g transform="translate(1000 716)">
+      <rect x="0" y="22" width="80" height="22" fill="#6cb43a"/><rect x="-24" y="14" width="30" height="30" fill="#6cb43a"/>
+      <rect x="-20" y="20" width="6" height="10" fill="#3a2414"/><rect x="10" y="10" width="64" height="12" fill="#4e8a2a"/>
+      <path d="M40 22 L84 0 L92 6 L60 34Z" fill="#6cb43a"/><path d="M86 4 L96 60 L90 62 L80 8Z" fill="#4e8a2a"/>
+      <rect x="-8" y="44" width="5" height="20" fill="#4e8a2a"/><rect x="14" y="44" width="5" height="20" fill="#4e8a2a"/>
+      <rect x="-14" y="-24" width="3" height="40" fill="#4e8a2a" transform="rotate(-20 -14 16)"/>
+    </g>
+  </svg>
+  <div class="menu-col">
+    <h1 class="logo"><span>Mushroom</span><span>Wonderlands</span></h1>
+    <p class="sub">Sieni-ihmemaat — pieni sieni, iso metsä</p>
+    <div class="panel worlds">
+      <div class="phead"><h2>Maailmat</h2><button id="btn-new" class="btn big">+ Uusi maailma</button></div>
+      <div id="world-list"></div>
+      <p id="store-warn" class="warn hidden">Selaimen tallennus ei ole käytössä – maailmat säilyvät vain tämän välilehden ajan.</p>
+    </div>
+    <p class="foot">WASD liiku · Välilyönti hyppää · Hiiri: riko ja rakenna · E reppu · V kamera</p>
+  </div>
+</section>
+
+<!-- ============ Uusi maailma ============ -->
+<section id="newworld" class="screen hidden">
+  <form id="new-form" class="panel form">
+    <h2>Uusi maailma</h2>
+    <label>Maailman nimi<input id="new-name" maxlength="32" autocomplete="off"></label>
+    <label>Siemen <small>(tyhjä = satunnainen maailma)</small><input id="new-seed" maxlength="32" placeholder="Satunnainen" autocomplete="off"></label>
+    <div class="modes">
+      <button type="button" id="mode-survival" class="mode">
+        <b>Selviytyminen</b><span>Kerää palikoita, askartele miekkoja ja varo öisin hyökkääviä jättiötököitä.</span>
+      </button>
+      <button type="button" id="mode-creative" class="mode">
+        <b>Luova</b><span>Kaikki palikat käytössä, lennä tuplapainamalla välilyöntiä. Ötökät eivät satuta.</span>
+      </button>
+    </div>
+    <div class="row"><button type="button" id="btn-back" class="btn">Takaisin</button><button type="submit" class="btn big go">Luo maailma</button></div>
+  </form>
+</section>
+
+<!-- ============ Lataus ============ -->
+<section id="loading" class="screen hidden">
+  <div class="loadbox">
+    <h2>Kasvatetaan metsää…</h2>
+    <div class="bar"><div id="load-bar"></div></div>
+    <p>Jättipuut ja sienet nousevat maasta.</p>
+  </div>
+</section>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="xhair"></div>
+  <div id="target" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="charge" class="hidden"><div id="charge-fill"></div><span>Hyppyvoima</span><p id="ride-hint"><kbd>Välilyönti</kbd> pohjassa = superhyppy · <kbd>Shift</kbd> tai <kbd>oikea klikkaus</kbd> = nouse selästä</p></div>
+  <div id="bottom">
+    <div id="itemname"></div>
+    <div id="hearts"></div>
+    <div id="hotbar"></div>
+  </div>
+  <div id="mode-tag"></div>
+  <pre id="debug" class="hidden"></pre>
+  <div id="hurt"></div>
+</div>
+
+<!-- ============ Tauko ============ -->
+<section id="pause" class="screen overlay hidden">
+  <div class="panel pausebox">
+    <h2>Tauko</h2>
+    <button id="btn-resume" class="btn big go">Jatka peliä</button>
+    <div class="settings">
+      <label>Näköetäisyys <output id="set-rd-v"></output><input id="set-rd" type="range" min="3" max="12" step="1"></label>
+      <label>Näkökenttä <output id="set-fov-v"></output><input id="set-fov" type="range" min="55" max="110" step="1"></label>
+      <label>Hiiren herkkyys <output id="set-sens-v"></output><input id="set-sens" type="range" min="0.2" max="3" step="0.1"></label>
+      <label>Tarkkuus <output id="set-scale-v"></output><input id="set-scale" type="range" min="0.4" max="1" step="0.05"></label>
+      <label>Äänet <output id="set-vol-v"></output><input id="set-vol" type="range" min="0" max="1" step="0.05"></label>
+    </div>
+    <button id="btn-help" class="btn">Ohjeet</button>
+    <div id="help" class="help hidden">
+      <dl>
+        <dt>WASD</dt><dd>liiku (W kahdesti tai R = juokse)</dd>
+        <dt>Välilyönti</dt><dd>hyppää · luovassa tuplapainallus = lennä</dd>
+        <dt>Shift</dt><dd>kyykisty / laskeudu / nouse selästä</dd>
+        <dt>Vasen hiiri</dt><dd>riko palikka tai lyö ötökkää</dd>
+        <dt>Oikea hiiri</dt><dd>aseta palikka, syötä heinää, nouse selkään ja pois</dd>
+        <dt>1–9 / rulla</dt><dd>valitse esine</dd>
+        <dt>E</dt><dd>reppu ja askartelu</dd>
+        <dt>V tai F5</dt><dd>vaihda kamera (1. / 3. persoona)</dd>
+        <dt>Nuolet</dt><dd>käännä katsetta</dd>
+        <dt>F3</dt><dd>tiedot (koordinaatit, biomi)</dd>
+      </dl>
+      <p><b>Heinäsirkat</b> hyppivät päivisin tavallisessa metsässä. Hae heinää sienikylien pelloilta, syötä sitä heinäsirkalle (oikea hiiri) ja kun se on kesy, klikkaa sitä uudelleen ratsastaaksesi. Pidä välilyöntiä pohjassa ja päästä irti = superhyppy, ilmassa välilyönti = liito. Selästä pääset pois Shiftillä tai oikealla klikkauksella.</p>
+    </div>
+    <button id="btn-quit" class="btn">Tallenna ja palaa valikkoon</button>
+  </div>
+</section>
+
+<!-- ============ Reppu ============ -->
+<section id="inv" class="screen overlay hidden">
+  <div class="panel invbox">
+    <div class="inv-left">
+      <h2 id="inv-title">Reppu</h2>
+      <div id="creative-pal" class="grid pal hidden"></div>
+      <div id="inv-main" class="grid"></div>
+      <div id="inv-hot" class="grid hot"></div>
+      <p class="hint">Klikkaa siirtääksesi · oikea klikkaus jakaa · Shift+klikkaus siirtää nopeasti</p>
+    </div>
+    <div class="inv-right">
+      <h2>Askartelu</h2>
+      <div id="recipes"></div>
+    </div>
+    <button id="btn-inv-close" class="btn close" aria-label="Sulje">✕</button>
+  </div>
+</section>
+<div id="cursor-stack"></div>
+
+<!-- ============ Kuolema ============ -->
+<section id="dead" class="screen overlay hidden">
+  <div class="deadbox">
+    <h2>Ötökät saivat sinut!</h2>
+    <p>Reppusi tavarat säilyvät. Synnyt kylään uudelleen.</p>
+    <button id="btn-respawn" class="btn big go">Synny uudelleen</button>
+  </div>
+</section>
+
+<div id="fatal" class="hidden"></div>
+
+<script src="js/util.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/blocks.js"></script>
+<script src="js/worldgen.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
