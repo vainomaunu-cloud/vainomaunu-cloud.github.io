@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Backrooms</title>
+  <meta name="claude:search" content="Backrooms-kauhupeli first person -kuvakulmasta: vaella loputtomissa keltaisissa toimistokäytävissä surisevien ja välkkyvien loisteputkien alla ja etsi ovi aina syvemmälle tasolle, kun kolme olentoa (Varjo, sokea Kuulija ja Mallinukke) metsästää sinua. Kuva näyttää vanhalta VHS-kameranauhalta, jossa on rae, kohinaviivat, PLAY-teksti ja päivämäärä, ja kamera heiluu askelten tahdissa. Ohjaus näppäimistöllä ja hiirellä.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=VT323&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="frame">
+    <div id="app"></div>
+
+    <div id="hud">
+      <div id="osd-mode" class="osd">PLAY <i class="tri"></i></div>
+      <div id="osd-level" class="osd">TASO 0</div>
+      <div id="osd-sp" class="osd">SP</div>
+      <div id="osd-clock" class="osd">
+        <div id="osd-date"></div>
+        <div id="osd-time"></div>
+        <div id="osd-counter"></div>
+      </div>
+      <div id="msg" class="osd"></div>
+      <div id="prompt" class="osd hidden">[E] AVAA OVI</div>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="vcr-top"><span>VIDEO 1</span><span>CH 03</span></div>
+      <div class="main">
+        <h1>BACKROOMS</h1>
+        <p class="sub">Loputon taso · löydetty VHS-nauha</p>
+        <div class="keys">
+          <div><b>W A S D</b><span>liiku</span></div>
+          <div><b>HIIRI</b><span>katso</span></div>
+          <div><b>SHIFT</b><span>juokse</span></div>
+          <div><b>C</b><span>hiivi</span></div>
+          <div><b>F</b><span>kameran valo</span></div>
+          <div><b>E</b><span>avaa ovi</span></div>
+          <div><b>ESC</b><span>tauko</span></div>
+        </div>
+        <p class="hint">Käytävät eivät lopu. Seuraa radion musiikkia ovelle, joka vie syvemmälle. Varjo jahtaa kun valot välkkyvät, sokea Kuulija tulee äänen luo ja Mallinukke liikkuu kun et katso.</p>
+        <p id="start-status" class="blink">LADATAAN…</p>
+      </div>
+      <p class="tip">Kuulokkeet suositeltu</p>
+    </div>
+
+    <div id="pause" class="overlay hidden">
+      <p class="center blink">KLIKKAA JATKAAKSESI</p>
+    </div>
+
+    <div id="end" class="overlay hidden">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <p id="end-best"></p>
+      <p class="blink">KLIKKAA ALOITTAAKSESI ALUSTA</p>
+    </div>
+  </div>
+
+  <!-- Pelikoodi: tavalliset skriptit, jotta peli toimii myös suoraan tiedostosta avattuna. -->
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/monsters.js"></script>
+  <script src="js/vhs.js"></script>
+  <script src="js/game.js"></script>
+  <script>
+    import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js')
+      .then(function (mod) { window.THREE = mod; return G.start(); })
+      .catch(function (err) { G.showError(err); });
+  </script>
+</body>
+</html>
