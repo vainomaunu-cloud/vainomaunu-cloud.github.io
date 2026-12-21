@@ -282,7 +282,7 @@
       text-shadow: 2px 2px 0 var(--ink);
     }
 
-    @media (min-width: 1151px) { .slot:last-child:nth-child(3n+1) { grid-column: 2; } }
+    @media (min-width: 1151px) { .shelf { display: flex; flex-wrap: wrap; max-width: 1108px; } .shelf > .slot { width: 340px; } }
     @media (min-width: 901px) and (max-width: 1150px) {
       .slot:last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: 100%; max-width: 340px; }
       .shelf { grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 56px 44px; }
@@ -335,37 +335,7 @@
     <p class="lead">Valitse peli ja pelaa suoraan selaimessa.</p>
 
     <main class="shelf">
-      <div class="slot" style="--i:0; --acc:#7ad35a; --btn:#ffd447">
-        <span class="cursor" aria-hidden="true"></span>
-        <a class="cart" href="/legends-veylora/">
-          <div class="shell">
-            <div class="grip" aria-hidden="true"></div>
-            <div class="label">
-              <div class="art"><img src="/legends-veylora/sprites/icon_192.png" alt="" width="112" height="112"></div>
-              <h2>Legends Veylora</h2>
-            </div>
-            <p>Otuspeli: tutki metsiä, taistele villejä otuksia vastaan ja nappaa ne pyydyspalloilla.</p>
-            <span class="play">PELAA <b>▶</b></span>
-          </div>
-        </a>
-      </div>
-
-      <div class="slot" style="--i:1; --acc:#f2c14e; --btn:#fff1d0">
-        <span class="cursor" aria-hidden="true"></span>
-        <a class="cart" href="/legends-veylora/?world=olympos">
-          <div class="shell">
-            <div class="grip" aria-hidden="true"></div>
-            <div class="label">
-              <div class="art"><img src="/legends-veylora/sprites/center_olympos.png" alt="" width="112" height="112"></div>
-              <h2>Legends Olympos</h2>
-            </div>
-            <p>Syksyinen niitty, Professori Koivun laboratorio ja tuhottu Sparta. Aloita ilman otuksia.</p>
-            <span class="play">PELAA <b>▶</b></span>
-          </div>
-        </a>
-      </div>
-
-      <div class="slot" style="--i:2; --acc:#c6e04a; --btn:#ffd447">
+      <div class="slot" style="--i:0; --acc:#c6e04a; --btn:#ffd447">
         <span class="cursor" aria-hidden="true"></span>
         <a class="cart" href="/browt-simulator/">
           <div class="shell">
@@ -379,7 +349,7 @@
           </div>
         </a>
       </div>
-      <div class="slot" style="--i:3; --acc:#9aa4b8; --btn:#fff1d0">
+      <div class="slot" style="--i:1; --acc:#9aa4b8; --btn:#fff1d0">
         <span class="cursor" aria-hidden="true"></span>
         <a class="cart" href="/mega-mines/">
           <div class="shell">
@@ -394,7 +364,7 @@
         </a>
       </div>
 
-      <div class="slot" style="--i:4; --acc:#9a7cf0; --btn:#ffd447">
+      <div class="slot" style="--i:2; --acc:#9a7cf0; --btn:#ffd447">
         <span class="cursor" aria-hidden="true"></span>
         <a class="cart" href="/evolution-game/">
           <div class="shell">
@@ -409,7 +379,7 @@
         </a>
       </div>
 
-      <div class="slot" style="--i:5; --acc:#e8473a; --btn:#fff1d0">
+      <div class="slot" style="--i:3; --acc:#e8473a; --btn:#fff1d0">
         <span class="cursor" aria-hidden="true"></span>
         <a class="cart" href="/pokedex/">
           <div class="shell">
@@ -424,7 +394,7 @@
         </a>
       </div>
 
-      <div class="slot" style="--i:6; --acc:#ec6fb4; --btn:#5fe8ff">
+      <div class="slot" style="--i:4; --acc:#ec6fb4; --btn:#5fe8ff">
         <span class="cursor" aria-hidden="true"></span>
         <a class="cart" href="/mushroom-wonderlands/">
           <div class="shell">
