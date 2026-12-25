@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buddy Swamp Survival – lataa peli</title>
+<meta name="description" content="Kävele rauhassa suolla. Et ole siellä yksin. Lataa Buddy Swamp Survival Windowsille.">
+<style>
+  :root { --ink:#15131c; --red:#a83232; --red-lit:#c23d3d; --sand:#c9cf98; --grass:#8a9a68; --grass-dark:#4f5d42; --night:#2f3b2a; --paper:#f6f4fb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:18px/1.55 "Trebuchet MS","Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--sand); }
+  h1,h2,h3,p { margin:0; }
+  img { display:block; width:100%; }
+  .wrap { width:min(1080px, 100% - 40px); margin:0 auto; }
+
+  .hero { position:relative; min-height:min(88vh,760px); display:flex; align-items:center; color:#fff; background:var(--grass-dark) url(kuvat/suo.jpg) 50% 45%/cover; }
+  .hero::before { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgba(21,19,28,.8), rgba(21,19,28,.45) 45%, transparent 75%); }
+  .hero .wrap { position:relative; padding:56px 0 110px; }
+  h1 { max-width:8em; font-size:clamp(46px, 8vw, 92px); line-height:1; }
+  .hero p { margin-top:14px; font-size:21px; max-width:24em; }
+  .button { display:inline-block; margin-top:32px; padding:16px 34px; font-size:23px; font-weight:bold; color:#fff; text-decoration:none; background:var(--red); border:4px solid var(--ink); border-radius:14px; }
+  .button:hover { background:var(--red-lit); }
+  .button:active { transform:translateY(2px); }
+  .button:focus-visible { outline:4px solid var(--sand); outline-offset:3px; }
+  .hero .small { margin-top:12px; font-size:16px; }
+  .shore { position:absolute; left:0; bottom:-1px; width:100%; height:80px; }
+
+  section { padding:64px 0; }
+  h2 { font-size:36px; line-height:1.15; margin-bottom:28px; }
+  h2:has(+ .lead) { margin-bottom:8px; }
+  .lead { margin-bottom:28px; }
+  .who { display:grid; grid-template-columns:repeat(5,1fr); gap:28px 20px; }
+  .who img { aspect-ratio:46/56; object-fit:cover; border:4px solid var(--ink); border-radius:14px; }
+  .who h3 { font-size:24px; margin-top:14px; }
+
+  .queen { padding-bottom:0; }
+  .queen .wrap { display:grid; grid-template-columns:1.5fr 1fr; gap:36px; align-items:center; }
+  .queen img { border:4px solid var(--ink); border-radius:14px; }
+  .queen h2 { margin-bottom:12px; }
+  .word { margin-top:16px; font-size:22px; font-weight:bold; overflow-wrap:anywhere; }
+
+  .start { background:var(--night); color:var(--paper); }
+  .start .wrap { display:grid; grid-template-columns:1.25fr 1fr; gap:56px; }
+  ol { margin:0; padding-left:1.3em; }
+  li { padding-left:6px; margin-bottom:12px; }
+  li::marker, dt { color:#ffcb78; font-weight:bold; }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:8px 26px; }
+  dd { margin:0; }
+  .zip { margin-top:22px; font-size:16px; }
+  .zip a { color:#ffcb78; }
+  .end { text-align:center; }
+  .end .button { margin-top:0; }
+  @media (max-width:760px) {
+    .who { grid-template-columns:1fr 1fr; } .queen .wrap { grid-template-columns:1fr; } .start .wrap { grid-template-columns:1fr; }
+    .hero { background-position:58% 45%; }
+    .hero::before { background:rgba(21,19,28,.55); }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>Buddy Swamp Survival</h1>
+    <p>Kävele rauhassa suolla. Et ole siellä yksin.</p>
+    <a class="button" href="buddy-swamp-survival-asennus.exe" download>Lataa peli</a>
+    <p class="small">Ilmainen, Windowsille, 46 Mt</p>
+  </div>
+  <svg class="shore" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18V80H0Z" fill="#c9cf98" stroke="none"/>
+    <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18" fill="none" stroke="#15131c" stroke-width="7" vector-effect="non-scaling-stroke"/>
+  </svg>
+</header>
+
+<main>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/mewbalbol.jpg" alt="Mewbalbol suolla">
+      <div>
+        <h2>Mewbalbol</h2>
+        <p>Mewbelien kuningatar. Se on tosi iso, ja niitä on koko suolla vain yksi.</p>
+        <p class="word">ÄÖrthöäööpippläsigäziibörbbarbarbarbgcuhrbalblablo</p>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="wrap">
+      <h2>Mewbelit</h2>
+      <p class="lead">Piikikkäitä palloja, joilla on sieni päässä. Jokainen väri sanoo omaa sanaansa.</p>
+      <div class="who">
+        <article><img src="kuvat/mewbel-violetti.jpg" alt="Violetti Mewbel"><h3>Ā</h3><p>Violetti Mewbel</p></article>
+        <article><img src="kuvat/mewbel-vihrea.jpg" alt="Vihreä Mewbel"><h3>ōrth</h3><p>Vihreä Mewbel</p></article>
+        <article><img src="kuvat/mewbel-sininen.jpg" alt="Sininen Mewbel"><h3>ōāōō</h3><p>Sininen Mewbel</p></article>
+        <article><img src="kuvat/mewbel-keltainen.jpg" alt="Keltainen Mewbel"><h3>pip</h3><p>Keltainen Mewbel</p></article>
+        <article><img src="kuvat/mewbel-ruskea.jpg" alt="Ruskea Mewbel"><h3>pläsi</h3><p>Ruskea Mewbel</p></article>
+        <article><img src="kuvat/mewbel-oranssi.jpg" alt="Oranssi Mewbel"><h3>gäzii</h3><p>Oranssi Mewbel</p></article>
+        <article><img src="kuvat/mewbel-harmaa.jpg" alt="Harmaa Mewbel"><h3>börb</h3><p>Harmaa Mewbel</p></article>
+        <article><img src="kuvat/mewbel-turkoosi.jpg" alt="Turkoosi Mewbel"><h3>barbar&shy;barbarb</h3><p>Turkoosi Mewbel</p></article>
+        <article><img src="kuvat/mewbel-punainen.jpg" alt="Punainen Mewbel"><h3>gcuhr</h3><p>Punainen Mewbel</p></article>
+        <article><img src="kuvat/mewbel-musta.jpg" alt="Musta Mewbel"><h3>balblablo</h3><p>Musta Mewbel</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="start">
+    <div class="wrap">
+      <div>
+        <h2>Näin pääset pelaamaan</h2>
+        <ol>
+          <li>Lataa peli yllä olevasta napista.</li>
+          <li>Avaa ladattu <b>buddy-swamp-survival-asennus.exe</b>. Se asentaa pelin ja laittaa kuvakkeen työpöydälle.</li>
+          <li>Paina <b>Pelaa nyt</b>, tai avaa peli myöhemmin työpöydän kuvakkeesta.</li>
+          <li>Windows voi varoittaa tuntemattomasta julkaisijasta, koska peli on kotitekoinen.</li>
+        </ol>
+        <p class="zip">Etkö halua asentaa? <a href="buddy-swamp-survival-windows.zip" download>Lataa peli zip-tiedostona</a>.</p>
+      </div>
+      <div>
+        <h2>Ohjaimet</h2>
+        <dl>
+          <dt>W A S D</dt><dd>kävele</dd>
+          <dt>Hiiri</dt><dd>katso ympärille</dd>
+          <dt>Shift</dt><dd>juokse</dd>
+          <dt>Välilyönti</dt><dd>hyppää</dd>
+          <dt>M</dt><dd>äänet pois tai päälle</dd>
+          <dt>Esc</dt><dd>tauko</dd>
+          <dt>Alt + F4</dt><dd>sulje peli</dd>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="end"><a class="button" href="buddy-swamp-survival-asennus.exe" download>Lataa peli</a></section>
+</main>
+</body>
+</html>
