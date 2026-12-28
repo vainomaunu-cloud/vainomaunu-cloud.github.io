@@ -76,7 +76,7 @@
     <h1>Buddy Adventures</h1>
     <p>Nappaa buddyja, rakenna koti ja voita kuusi kuningatarta.</p>
     <a class="button" href="#lataa" data-lataa>Lataa peli</a>
-    <p class="small">Ilmainen, Windowsille, noin 191 Mt</p>
+    <p class="small">Ilmainen, Windowsille, noin 150 Mt</p>
   </div>
   <svg class="shore" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18V80H0Z" fill="#c9cf98" stroke="none"/>
@@ -282,15 +282,15 @@
       <img src="kuvat/buddydex.jpg" alt="Buddydex-sivu" loading="lazy">
       <div>
         <h2>Buddydex</h2>
-        <p>Buddydexiin tulevat kaikki 255 buddya: tyypit, kyky, hyökkäykset ja missä ne asuvat.</p>
+        <p>Buddydexiin tulevat kaikki 92 buddya: tyypit, kyky, hyökkäykset ja missä ne asuvat.</p>
         <p style="margin-top:12px">Uuden buddyn saa Buddydexiin, kun sitä litistää.</p>
       </div>
     </div>
   </section>
   <section class="queen">
     <div class="wrap one">
-      <div><h2>Kaikki buddyt</h2><p>Mewbeleistä on yli 50 muotoa, ja jokainen niistä kehittyy tasolla 30 omaksi Mewbalbolikseen.</p></div>
-      <div class="all"><img src="kuvat/buddyt1.jpg" alt="Buddyt, osa 1" loading="lazy"><img src="kuvat/buddyt2.jpg" alt="Buddyt, osa 2" loading="lazy"><img src="kuvat/buddyt3.jpg" alt="Buddyt, osa 3" loading="lazy"><img src="kuvat/buddyt4.jpg" alt="Buddyt, osa 4" loading="lazy"></div>
+      <div><h2>Kaikki buddyt</h2><p>Joka alueella on oma Mewbel, joka kehittyy tasolla 30 Mewbalboliksi. Joillakin muillakin buddyilla on oma muoto eri alueella, esimerkiksi Lefchonk Sakura Form ja Venonat Haunted Form.</p></div>
+      <div class="all"><img src="kuvat/buddyt1.jpg" alt="Buddydexin sivu 1" loading="lazy"><img src="kuvat/buddyt2.jpg" alt="Buddydexin sivu 2" loading="lazy"><img src="kuvat/buddyt3.jpg" alt="Buddydexin sivu 3" loading="lazy"><img src="kuvat/buddyt4.jpg" alt="Buddydexin sivu 4" loading="lazy"></div>
     </div>
   </section>
   <section class="queen">
@@ -352,18 +352,9 @@
   <section>
     <div class="wrap">
       <h2>Mewbelit</h2>
-      <p class="lead">Piikikkäitä palloja, joilla on sieni päässä. Jokainen sanoo omaa sanaansa. Nämä asuvat suolla.</p>
+      <p class="lead">Piikikkäitä palloja, joilla on sieni päässä. Jokainen sanoo omaa sanaansa. Suolla asuu violetti Mewbel, ja kaikilla 17 alueella on omansa.</p>
       <div class="who">
-        <article><img src="kuvat/mewbel-violetti.jpg" alt="Violetti Mewbel"><h3>Ā</h3><p>Violetti Mewbel</p></article>
-        <article><img src="kuvat/mewbel-vihrea.jpg" alt="Vihreä Mewbel"><h3>ōrth</h3><p>Vihreä Mewbel</p></article>
-        <article><img src="kuvat/mewbel-sininen.jpg" alt="Sininen Mewbel"><h3>ōāōō</h3><p>Sininen Mewbel</p></article>
-        <article><img src="kuvat/mewbel-keltainen.jpg" alt="Keltainen Mewbel"><h3>pip</h3><p>Keltainen Mewbel</p></article>
-        <article><img src="kuvat/mewbel-ruskea.jpg" alt="Ruskea Mewbel"><h3>pläsi</h3><p>Ruskea Mewbel</p></article>
-        <article><img src="kuvat/mewbel-oranssi.jpg" alt="Oranssi Mewbel"><h3>gäzii</h3><p>Oranssi Mewbel</p></article>
-        <article><img src="kuvat/mewbel-harmaa.jpg" alt="Harmaa Mewbel"><h3>börb</h3><p>Harmaa Mewbel</p></article>
-        <article><img src="kuvat/mewbel-turkoosi.jpg" alt="Turkoosi Mewbel"><h3>barbar&shy;barbarb</h3><p>Turkoosi Mewbel</p></article>
-        <article><img src="kuvat/mewbel-punainen.jpg" alt="Punainen Mewbel"><h3>gcuhr</h3><p>Punainen Mewbel</p></article>
-        <article><img src="kuvat/mewbel-musta.jpg" alt="Musta Mewbel"><h3>balblablo</h3><p>Musta Mewbel</p></article>
+        <article><img src="kuvat/mewbel-violetti.jpg" alt="Violetti Mewbel"><h3>Ā</h3><p>Mewbel Swamp Form</p></article>
       </div>
     </div>
   </section>
@@ -447,7 +438,7 @@
 <script>
 // Asennustiedosto on kahdessa osassa, koska GitHubissa yksi tiedosto saa olla enintään 100 Mt.
 (() => {
-  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 190513152, versio = '20261228', napit = [...document.querySelectorAll('[data-lataa]')];
+  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 150243328, versio = '20261228-2', napit = [...document.querySelectorAll('[data-lataa]')];
   const tekstit = napit.map(n => n.textContent); let kesken = false; const kerro = t => napit.forEach((n, i) => n.textContent = t || tekstit[i]);
   async function lataa(e) {
     e.preventDefault(); if (kesken) return; kesken = true; let saatu = 0; const palat = [];
