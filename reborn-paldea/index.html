@@ -76,7 +76,7 @@
     <h1>Buddy Adventures</h1>
     <p>Nappaa buddyja, rakenna koti ja voita kuusi kuningatarta.</p>
     <a class="button" href="#lataa" data-lataa>Lataa peli</a>
-    <p class="small">Ilmainen, Windowsille, noin 155 Mt</p>
+    <p class="small">Ilmainen, Windowsille, noin 196 Mt</p>
   </div>
   <svg class="shore" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18V80H0Z" fill="#c9cf98" stroke="none"/>
@@ -127,7 +127,7 @@
   </section>
   <section class="queen">
     <div class="wrap one">
-      <div><h2>Kuusi aluetta</h2><p>Aloitat suolta. Uusi alue aukeaa, kun voitat edellisen tornin kuningattaren.</p></div>
+      <div><h2>Yksi iso kartta</h2><p>Kaikki 17 aluetta ovat nyt vierekkäin samalla kartalla, ja niiden välissä on kiviseinät. Aloitat suolta. Kun voitat tornin kuningattaren, voit kävellä tornin läpi seuraavalle alueelle, ja kiviovet avautuvat myös muualle.</p><p style="margin-top:12px"><img src="kuvat/maailmankartta.jpg" alt="Koko maailman kartta, jossa alueet ovat vierekkäin" loading="lazy"></p></div>
       <div class="cards">
         <article><img src="kuvat/lumibiomi.jpg" alt="Lumiukko ja jäätynyt järvi" loading="lazy"><h3>Lumibiomi</h3><p>Aukeaa suon tornista.</p></article>
         <article><img src="kuvat/lumisuo.jpg" alt="Luminen suo" loading="lazy"><h3>Luminen suo</h3><p>Aukeaa lumibiomin tornista.</p></article>
@@ -447,7 +447,7 @@
 <script>
 // Asennustiedosto on kahdessa osassa, koska GitHubissa yksi tiedosto saa olla enintään 100 Mt.
 (() => {
-  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 155201024, versio = '20261228-5', napit = [...document.querySelectorAll('[data-lataa]')];
+  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 195877888, versio = '20261228-6', napit = [...document.querySelectorAll('[data-lataa]')];
   const tekstit = napit.map(n => n.textContent); let kesken = false; const kerro = t => napit.forEach((n, i) => n.textContent = t || tekstit[i]);
   async function lataa(e) {
     e.preventDefault(); if (kesken) return; kesken = true; let saatu = 0; const palat = [];
