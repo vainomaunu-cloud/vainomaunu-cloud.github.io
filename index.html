@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Väinön pelit</title>
-  <meta name="description" content="Buddy Swamp Survival: ladattava 3D-peli Windowsille.">
-  <meta name="theme-color" content="#120c2a">
+  <title>Buddy Adventures</title>
+  <meta name="description" content="Buddy Adventures: ladattava 3D-peli Windowsille.">
+  <meta name="theme-color" content="#93a996">
   <link rel="icon" type="image/jpeg" href="/reborn-paldea/kuvat/mewbel-vihrea.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
       --ink: #0a0716;
       --cream: #fff1d0;
       --muted: #d7cdb3;
-      --night: #120c2a;
+      --night: #748b42;
       --u: 4px; /* yksi "pikseli" */
       --pixel: "Press Start 2P", "Courier New", monospace;
       --term: "VT323", "Courier New", monospace;
@@ -31,26 +31,11 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    /* ---------- tausta, CRT ja käynnistys ---------- */
+    /* ---------- tausta ja käynnistys ---------- */
     #sky {
       position: fixed; inset: 0;
       width: 100%; height: 100%;
-      image-rendering: pixelated;
       z-index: 0;
-    }
-    .crt {
-      position: fixed; inset: 0; z-index: 40; pointer-events: none;
-      background:
-        repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px),
-        radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
-      animation: flicker 4s steps(1) infinite;
-    }
-    @keyframes flicker {
-      0%, 100% { opacity: 1; }
-      41% { opacity: .9; }
-      42% { opacity: 1; }
-      77% { opacity: .94; }
-      78% { opacity: 1; }
     }
     .boot {
       position: fixed; inset: 0; z-index: 50; pointer-events: none;
@@ -82,7 +67,7 @@
       font-family: var(--pixel);
       font-weight: 400;
       font-size: clamp(26px, 7.2vw, 68px);
-      line-height: 1.2;
+      line-height: 1.5;
       text-align: center;
       color: var(--cream);
       text-shadow:
@@ -95,7 +80,7 @@
       animation: rise .5s .55s steps(5) both;
     }
     h1 .ch { display: inline-block; animation: wave 1.6s steps(4) infinite; animation-delay: calc(var(--n) * -.12s); }
-    h1 .sp { display: inline-block; width: .6em; }
+    h1 .word { display: inline-block; white-space: nowrap; }
     @keyframes wave {
       0%, 100% { transform: translateY(0); }
       25% { transform: translateY(calc(var(--u) * -1)); }
@@ -105,9 +90,9 @@
     .lead {
       margin: 40px 0 0;
       font-size: clamp(22px, 3.2vw, 28px);
-      color: var(--muted);
+      color: var(--cream);
       text-align: center;
-      text-shadow: 2px 2px 0 var(--ink);
+      text-shadow: -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 2px 0 var(--ink), 2px 3px 0 var(--ink);
       animation: rise .5s .7s steps(5) both;
     }
     @keyframes rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -278,8 +263,8 @@
     @media (hover: none) { .hint { display: none; } }
     footer {
       margin-top: auto; padding-top: 48px;
-      font-size: 20px; color: var(--muted);
-      text-shadow: 2px 2px 0 var(--ink);
+      font-size: 20px; color: var(--cream);
+      text-shadow: -2px 0 0 var(--ink), 2px 0 0 var(--ink), 0 -2px 0 var(--ink), 0 2px 0 var(--ink), 2px 3px 0 var(--ink);
     }
 
     @media (min-width: 1151px) { .shelf { display: flex; flex-wrap: wrap; max-width: 1108px; } .shelf > .slot { width: 340px; } }
@@ -307,7 +292,6 @@
 </head>
 <body>
   <canvas id="sky" aria-hidden="true"></canvas>
-  <div class="crt" aria-hidden="true"></div>
   <div class="boot" aria-hidden="true"></div>
 
   <button class="sound" type="button" aria-pressed="false" title="Äänet päälle tai pois">
@@ -315,7 +299,7 @@
   </button>
 
   <div class="wrap">
-    <h1 id="title">Väinön pelit</h1>
+    <h1 id="title">Buddy Adventures</h1>
     <p class="lead">Lataa peli ja lähde suolle.</p>
 
     <main class="shelf">
@@ -326,7 +310,7 @@
             <div class="grip" aria-hidden="true"></div>
             <div class="label">
               <div class="art"><img src="/reborn-paldea/kuvat/mewbel-vihrea.jpg" alt="" width="112" height="112" style="image-rendering: auto; object-fit: cover"></div>
-              <h2>Buddy Swamp Survival</h2>
+              <h2>Buddy Adventures</h2>
             </div>
             <p>Kävele rauhassa suolla Mewbelien seassa. Ladattava 3D-peli Windowsille.</p>
             <span class="play">LATAA <b>▶</b></span>
@@ -347,149 +331,258 @@
     const text = h1.textContent;
     h1.setAttribute('aria-label', text);
     h1.textContent = '';
-    [...text].forEach((c, n) => {
-      const s = document.createElement('span');
-      s.setAttribute('aria-hidden', 'true');
-      if (c === ' ') s.className = 'sp';
-      else { s.className = 'ch'; s.textContent = c; s.style.setProperty('--n', n); }
-      h1.appendChild(s);
+    let n = 0;
+    text.split(' ').forEach((word, i) => {
+      if (i) h1.append(' ');
+      const w = document.createElement('span'); // sana ei katkea keskeltä
+      w.className = 'word'; w.setAttribute('aria-hidden', 'true');
+      for (const c of word) {
+        const s = document.createElement('span');
+        s.className = 'ch'; s.textContent = c; s.style.setProperty('--n', n++);
+        w.appendChild(s);
+      }
+      h1.appendChild(w);
     });
 
-    /* ---------- pikselimaisema ---------- */
+    /* ---------- suomaisema Buddy Adventuresin tyyliin ---------- */
     const cv = document.getElementById('sky');
     const ctx = cv.getContext('2d');
-    let W, H, S, stars = [], flies = [], skyImg, shoot = null;
-    let mx = 0, smx = 0, nearL = null;
-    const SKY = ['#120c2a', '#1a1238', '#241747', '#321e57', '#452763', '#5e3168', '#7c3d68', '#9e4d62', '#c2665a'];
+    const INK = '#15131c', TAU = Math.PI * 2;
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const hash = x => { const s = Math.sin(x * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+    let W, H, D, U, layers = [], clouds = [], mewbels = [], flies = [];
+    let mx = 0, smx = 0;
 
-    function resize() {
-      S = innerWidth < 700 ? 3 : 4;
-      W = Math.ceil(innerWidth / S); H = Math.ceil(innerHeight / S);
-      cv.width = W; cv.height = H;
-      // valmiiksi piirretty taivas raitoineen ja ditheröinteineen
-      skyImg = document.createElement('canvas'); skyImg.width = W; skyImg.height = H;
-      const g = skyImg.getContext('2d');
-      const band = Math.ceil(H * 0.66 / SKY.length);
-      for (let i = 0; i < SKY.length; i++) {
-        g.fillStyle = SKY[i]; g.fillRect(0, i * band, W, band + 1);
-        if (i < SKY.length - 1) {          // ruutukuvio raitojen saumaan
-          g.fillStyle = SKY[i + 1];
-          const y0 = (i + 1) * band - 2;
-          for (let y = y0; y < y0 + 2; y++) for (let x = (y & 1); x < W; x += 2) g.fillRect(x, y, 1, 1);
-        }
-      }
-      g.fillStyle = SKY[SKY.length - 1]; g.fillRect(0, SKY.length * band, W, H);
-      stars = [];
-      const n = Math.floor(W * H * 0.55 / 160);
-      for (let i = 0; i < n; i++) stars.push({ x: Math.floor(rnd(0, W)), y: Math.floor(rnd(0, H * 0.55)), p: rnd(0, 6.28), sp: rnd(1, 3), big: Math.random() < 0.08 });
-      flies = [];
-      for (let i = 0; i < Math.max(12, W / 22); i++) flies.push({ x: rnd(0, W), y: rnd(H * 0.72, H * 0.98), p: rnd(0, 6.28), s: rnd(.4, 1.2) });
+    // toistettava satunnaisuus: maisema pysyy samana, kun ikkunan koko muuttuu
+    function rng(seed) {
+      return (a = 0, b = 1) => {
+        seed = (seed * 16807) % 2147483647;
+        return a + (seed - 1) / 2147483646 * (b - a);
+      };
+    }
+    function shape(g, fill, line) {
+      if (fill) { g.fillStyle = fill; g.fill(); }
+      if (line) { g.strokeStyle = INK; g.lineWidth = line; g.lineJoin = g.lineCap = 'round'; g.stroke(); }
+    }
+    // kerros on hieman ruutua leveämpi, jotta se voi liikkua hiiren mukana
+    const PAD = 40;
+    function layer(par, paint) {
+      const c = document.createElement('canvas');
+      c.width = Math.ceil((W + PAD * 2) * D); c.height = Math.ceil(H * D);
+      const g = c.getContext('2d');
+      g.scale(D, D); g.translate(PAD, 0);
+      paint(g);
+      layers.push({ c, par });
+    }
+    function band(g, y, amp, len, ph, col) {
+      g.beginPath(); g.moveTo(-PAD, y);
+      for (let x = -PAD; x <= W + PAD; x += 12) g.lineTo(x, y + Math.sin(x / len + ph) * amp + Math.sin(x / len * 2.3 + ph) * amp * .35);
+      g.lineTo(W + PAD, H); g.lineTo(-PAD, H); g.closePath(); shape(g, col);
     }
 
-    function hillY(x, base, a, f1, f2, seed) {
-      return base - Math.abs(Math.sin(x * f1 + seed)) * a - Math.sin(x * f2 + seed * 2) * a * 0.3;
+    // suopuu: levenevä runko, litteät latvukset ja riippuva sammal
+    function tree(g, r, x, base, h, c, line) {
+      const w = h * .055;
+      g.beginPath(); g.moveTo(x - w * 2.6, base);
+      g.quadraticCurveTo(x - w * .9, base - h * .1, x - w * .7, base - h * .8);
+      g.lineTo(x + w * .7, base - h * .8);
+      g.quadraticCurveTo(x + w * .9, base - h * .1, x + w * 2.6, base);
+      g.closePath(); shape(g, c.trunk, line);
+      const n = 4;
+      for (let i = 0; i < n; i++) {
+        const cy = base - h * (.52 + i * .15), rx = h * (.34 - i * .055) * r(.85, 1.15), ry = h * .062;
+        const cx = x + (i === n - 1 ? 0 : (i % 2 ? 1 : -1) * h * r(.06, .16));
+        for (let k = 0; k < 5; k++) {
+          const sx = cx + rx * r(-.8, .8), sl = h * r(.06, .16), sw = h * .012;
+          g.beginPath(); g.moveTo(sx - sw, cy); g.lineTo(sx + sw, cy); g.lineTo(sx, cy + ry + sl); g.closePath();
+          shape(g, c.moss);
+        }
+        g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, TAU); shape(g, c.leaf, line);
+        g.save(); g.clip();
+        g.beginPath(); g.ellipse(cx, cy + ry * .9, rx * 1.05, ry * .9, 0, 0, TAU); shape(g, c.shade);
+        g.restore();
+      }
+    }
+    function tuft(g, r, x, y, s, col, line) {
+      for (const k of [-1.05, 1, -.55, .5, 0]) {
+        const lean = k * s * .75 + r(-.1, .1) * s, top = s * (1.25 - Math.abs(k) * .5), w = s * .13;
+        g.beginPath(); g.moveTo(x + k * s * .2 - w, y);
+        g.quadraticCurveTo(x + lean * .35 - w, y - top * .55, x + lean, y - top);
+        g.quadraticCurveTo(x + lean * .45 + w, y - top * .45, x + k * s * .2 + w, y);
+        g.closePath(); shape(g, col, line);
+      }
+    }
+    function reed(g, x, y, s, line) {
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + s * .05, y - s); g.strokeStyle = INK; g.lineWidth = line; g.stroke();
+      g.beginPath(); g.ellipse(x + s * .05, y - s, s * .055, s * .17, 0, 0, TAU); shape(g, '#9a5f3c', line * .8);
+    }
+    function lily(g, x, y, s, line) {
+      g.beginPath(); g.moveTo(x, y); g.ellipse(x, y, s, s * .3, 0, .35, TAU - .12); g.closePath(); shape(g, '#83a93c', line);
+    }
+    function shroom(g, x, y, s, line) {
+      g.beginPath(); g.rect(x - s * .16, y - s * .6, s * .32, s * .6); shape(g, '#efe6cf', line);
+      g.beginPath(); g.moveTo(x - s * .55, y - s * .5); g.quadraticCurveTo(x, y - s * 1.5, x + s * .55, y - s * .5); g.closePath(); shape(g, '#c0683a', line);
     }
 
-    function draw(t) {
-      smx += (mx - smx) * 0.05;
-      const sy = (window.scrollY || 0) / S;
-      ctx.drawImage(skyImg, 0, 0);
+    function build() {
+      D = Math.min(devicePixelRatio || 1, 1.5);
+      W = innerWidth; H = innerHeight; U = Math.max(.62, Math.min(1.25, H / 860));
+      cv.width = Math.ceil(W * D); cv.height = Math.ceil(H * D);
+      const r = rng(4711), line = 3 * U, area = W + PAD * 2;
+      const hz = H * .56, shore = H * .8;
+      layers = [];
 
-      // tähdet
-      for (const s of stars) {
-        const b = Math.sin(t * s.sp + s.p);
-        if (b < -0.6) continue;
-        ctx.fillStyle = b > 0.6 ? '#fff6d8' : '#a99bd6';
-        const x = s.x, y = Math.round(s.y - sy * 0.05);
-        ctx.fillRect(x, y, 1, 1);
-        if (s.big && b > 0.3) { ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
-      }
-
-      // kuu
-      const mxp = Math.round(W * 0.9 + smx * 3), myp = Math.round(H * 0.27 - sy * 0.1), r = Math.max(6, Math.round(H / 34));
-      // ditheröity hehku kuun ympärillä
-      ctx.fillStyle = 'rgba(255,230,190,.16)';
-      const R = r * 2;
-      for (let y = -R; y <= R; y++) {
-        const w = Math.round(Math.sqrt(R * R - y * y));
-        for (let x = -w; x <= w; x++) if (((x + y) & 1) === 0) ctx.fillRect(mxp + x, myp + y, 1, 1);
-      }
-      for (let y = -r; y <= r; y++) {
-        const w = Math.round(Math.sqrt(r * r - y * y));
-        ctx.fillStyle = '#ffeec4'; ctx.fillRect(mxp - w, myp + y, w * 2, 1);
-      }
-      ctx.fillStyle = '#e6cf9c';
-      ctx.fillRect(mxp - Math.round(r * .4), myp - Math.round(r * .3), 2, 2);
-      ctx.fillRect(mxp + Math.round(r * .3), myp + Math.round(r * .2), 3, 2);
-      ctx.fillRect(mxp - Math.round(r * .1), myp + Math.round(r * .5), 2, 1);
-
-      // tähdenlento
-      if (!shoot && Math.random() < 0.004) shoot = { x: rnd(W * .1, W * .7), y: rnd(2, H * .25), l: 0 };
-      if (shoot) {
-        shoot.l += 1;
-        for (let i = 0; i < 10; i++) {
-          ctx.fillStyle = i < 3 ? '#fff6d8' : 'rgba(255,246,216,' + (1 - i / 10) + ')';
-          ctx.fillRect(Math.round(shoot.x + shoot.l * 3 - i * 2), Math.round(shoot.y + shoot.l * 1.2 - i * 0.8), 1, 1);
+      layer(1, g => {
+        g.fillStyle = '#93a996'; g.fillRect(-PAD, 0, area, H);
+        band(g, H * .13, H * .035, 260 * U, 1, '#b1bfa3');
+        band(g, H * .36, H * .03, 330 * U, 3, '#cbd0b0');
+        band(g, hz - H * .05, H * .022, 210 * U, 5, '#a9b88f');
+      });
+      layer(4, g => {
+        const c = { trunk: '#a4ad94', leaf: '#93a485', shade: '#8a9c7d', moss: '#a3b192' };
+        for (let x = -PAD; x < W + PAD; x += r(50, 95) * U) tree(g, r, x, hz + 6, r(110, 185) * U, c, 0);
+        band(g, hz, 3, 120 * U, 2, '#8a9d6c');
+      });
+      layer(8, g => {
+        const c = { trunk: '#968f7c', leaf: '#6f8258', shade: '#5f724e', moss: '#91a077' };
+        for (let x = -PAD + 30; x < W + PAD; x += r(150, 260) * U) tree(g, r, x, hz + 22 * U, r(200, 270) * U, c, 1.6 * U);
+        // vesi ja levälautat
+        g.fillStyle = '#53694c'; g.fillRect(-PAD, hz + 18 * U, area, H);
+        g.fillStyle = INK; g.fillRect(-PAD, hz + 16 * U, area, line * .8);
+        for (let i = 0; i < area / 60; i++) {
+          const x = r(-PAD, W + PAD), y = r(hz + 34 * U, shore), s = r(30, 90) * U;
+          g.beginPath(); g.moveTo(x - s, y); g.quadraticCurveTo(x, y + r(-7, 7), x + s, y);
+          g.strokeStyle = '#8fa283'; g.lineWidth = 2 * U; g.stroke();
         }
-        if (shoot.l > 40) shoot = null;
-      }
-
-      // kolme maisemakerrosta (kauimmainen hitaimmin)
-      const layers = [
-        { base: H * .62, a: H * .16, f1: .012, f2: .05, seed: 1, sp: 1.5, par: 2, col: '#2c2150', top: '#3b2c66', dy: .15 },
-        { base: H * .76, a: H * .09, f1: .02, f2: .07, seed: 4, sp: 4, par: 5, col: '#1c3a2e', top: '#2a5440', dy: .3 },
-        { base: H * .88, a: H * .06, f1: .03, f2: .09, seed: 9, sp: 9, par: 9, col: '#132b1a', top: '#2e5a2a', dy: .5, trees: true }
-      ];
-      nearL = layers[2];
-      for (const L of layers) {
-        const off = t * L.sp + smx * L.par;
-        const lift = sy * L.dy;
-        L.off = off; L.lift = lift;
-        for (let x = 0; x < W; x++) {
-          const wx = Math.floor(x + off);
-          const y = Math.round(hillY(wx, L.base, L.a, L.f1, L.f2, L.seed) - lift);
-          ctx.fillStyle = L.top; ctx.fillRect(x, y, 1, 2);
-          ctx.fillStyle = L.col; ctx.fillRect(x, y + 2, 1, H - y);
-          if (L.trees && hash(wx) < 0.045) {
-            const h = 7 + Math.floor(hash(wx + 7) * 7);
-            ctx.fillStyle = '#0c1f12';
-            for (let i = 0; i < h; i++) {
-              const w = Math.floor(i / 2.2);
-              ctx.fillRect(x - w, y - h + i, w * 2 + 1, 1);
-            }
-            ctx.fillRect(x, y, 1, 2);
+        for (let i = 0; i < area / 190; i++) {
+          const x = r(-PAD, W + PAD), y = r(hz + 40 * U, shore - 24 * U), s = r(60, 150) * U, n = 14;
+          g.beginPath();
+          for (let k = 0; k < n; k++) {
+            const a = k / n * TAU, q = s * r(.72, 1.1);
+            g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q * .16);
           }
+          g.closePath(); shape(g, '#7f9c3a', line * .8);
         }
-      }
+        for (let i = 0; i < area / 120; i++) lily(g, r(-PAD, W + PAD), r(hz + 60 * U, shore), r(13, 26) * U, line * .7);
+      });
+      layer(14, g => {
+        const c = { trunk: '#a39682', leaf: '#54683a', shade: '#435530', moss: '#a5ab72' };
+        for (const x of W > 900 ? [W * .05, W * .2, W * .84, W * .97] : [W * .02, W * .97])
+          tree(g, r, x, shore + 12 * U, r(400, 500) * U, c, line);
+        for (let i = 0; i < area / 34; i++) reed(g, r(-PAD, W + PAD), shore + 14 * U, r(45, 90) * U, 2.2 * U);
+      });
+      layer(20, g => {
+        const top = x => shore + Math.sin(x / (190 * U) + 1) * 9 * U + Math.sin(x / (70 * U)) * 3 * U;
+        const edge = d => { for (let x = -PAD - 10; x <= W + PAD + 10; x += 14) g.lineTo(x, top(x) + d); };
+        g.beginPath(); g.moveTo(-PAD - 10, H + 10); edge(0); g.lineTo(W + PAD + 10, H + 10); g.closePath(); shape(g, '#6b5138', line);
+        g.beginPath(); g.moveTo(-PAD - 10, H + 10); edge(11 * U); g.lineTo(W + PAD + 10, H + 10); g.closePath(); shape(g, '#748b42', line);
+        for (let i = 0; i < area / 260; i++) { // tummemmat laikut
+          const x = r(-PAD, W + PAD), y = r(shore + 60 * U, H), s = r(70, 170) * U;
+          g.beginPath(); g.moveTo(x - s, y + s * .35); g.lineTo(x - s * .1, y); g.lineTo(x + s, y + s * .3); g.closePath(); shape(g, '#647a3b');
+        }
+        for (let i = 0; i < area / 95; i++) {
+          const y = r(shore + 34 * U, H + 10);
+          tuft(g, r, r(-PAD, W + PAD), y, (22 + (y - shore) * .22) * r(.8, 1.2), i % 3 ? '#8a9a45' : '#6f8a3c', 2.4 * U);
+        }
+        for (let i = 0; i < area / 230; i++) shroom(g, r(-PAD, W + PAD), r(shore + 40 * U, H - 8), r(16, 26) * U, 2.2 * U);
+      });
 
-      // tulikärpäset
-      for (const f of flies) {
-        const fx = (f.x + Math.sin(t * f.s + f.p) * 8 + t * f.s * 2) % W;
-        const fy = f.y + Math.cos(t * f.s * 1.3 + f.p) * 4 - sy * .5;
-        const on = Math.sin(t * 2.2 * f.s + f.p);
-        if (on > -0.2) {
-          ctx.fillStyle = on > 0.5 ? '#f4ff9a' : '#a6c94a';
-          ctx.fillRect(Math.round(fx), Math.round(fy), 1, 1);
-          if (on > 0.8) { ctx.fillStyle = 'rgba(244,255,154,.3)'; ctx.fillRect(Math.round(fx) - 1, Math.round(fy) - 1, 3, 3); }
+      clouds = Array.from({ length: Math.max(3, Math.round(W / 330)) }, (_, i, n = Math.max(3, Math.round(W / 330))) => (
+        { x: (i + r(.1, .7)) * (W + 400) / n, y: H * r(.23, .36), w: r(110, 210) * U, h: r(17, 25) * U, a: r(-.09, .12), v: r(4, 10) }));
+
+      const cols = [['#a4e01f', '#d23b34'], ['#8f63d8', '#e8963a'], ['#f0c22e', '#5b8fe0'], ['#e8893a', '#7a4fb0'], ['#5fc9c0', '#e06a9a'], ['#a4e01f', '#a8557f']];
+      const spots = W > 900 ? [.07, .19, .3, .7, .81, .94] : [.12, .5, .88];
+      mewbels = spots.map((s, i) => ({
+        x: s * W, home: s * W, y: shore + (H - shore) * (W > 900 ? r(.4, .8) : r(.62, .85)), r: r(25, 33) * U,
+        body: cols[i][0], cap: cols[i][1], t: 0, wait: r(.3, 3), hop: 0, dir: 1, high: 0
+      })).sort((a, b) => a.y - b.y);
+      flies = Array.from({ length: Math.round(W / 60) }, () => ({ x: r(0, W), y: r(H * .45, H * .95), p: r(0, 6.28), s: r(.4, 1.2) }));
+    }
+
+    function drawCloud(c) {
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a);
+      ctx.beginPath(); ctx.roundRect(-c.w / 2, -c.h / 2, c.w, c.h, c.h / 2); shape(ctx, '#efecc4', 3 * U);
+      ctx.beginPath(); ctx.roundRect(-c.w / 2 + 6, c.h * .12, c.w - 12, c.h * .3, c.h * .15); shape(ctx, '#d6d4a4');
+      ctx.restore();
+    }
+
+    function drawMewbel(m) {
+      const k = m.hop ? Math.sin(m.t * Math.PI) : 0;       // 0 = maassa, 1 = ylhäällä
+      const sq = m.hop ? 1 + k * .08 : 1 - m.squash * .18; // litistys laskeutuessa
+      const lift = k * m.high, R = m.r, line = 2.8 * U;
+      ctx.save(); ctx.translate(m.x + smx * -20, m.y);
+      ctx.globalAlpha = .28; ctx.fillStyle = '#1e2a14';
+      ctx.beginPath(); ctx.ellipse(R * .3, 0, R * (1.15 - k * .35), R * .26, 0, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.translate(0, -lift); ctx.scale(2 - sq, sq);
+      // jalka ja lakki
+      ctx.beginPath(); ctx.rect(-R * .15, -R * 2.35, R * .3, R * .5); shape(ctx, '#e9e2cf', line);
+      ctx.beginPath(); ctx.moveTo(-R * .85, -R * 2.25);
+      ctx.bezierCurveTo(-R * .5, -R * 3.4, R * .5, -R * 3.4, R * .85, -R * 2.25);
+      ctx.quadraticCurveTo(0, -R * 2, -R * .85, -R * 2.25); ctx.closePath(); shape(ctx, m.cap, line);
+      ctx.fillStyle = '#fbf6e6';
+      for (const [x, y, s] of [[-.38, -2.5, .14], [.1, -2.8, .15], [.47, -2.42, .12]]) { ctx.beginPath(); ctx.ellipse(x * R, y * R, s * R, s * R * .85, 0, 0, TAU); ctx.fill(); }
+      // piikkipallo
+      ctx.beginPath();
+      for (let i = 0; i < 36; i++) { const a = i / 36 * TAU, q = R * (i % 2 ? 1.06 : .94); ctx.lineTo(Math.cos(a) * q, -R + Math.sin(a) * q); }
+      ctx.closePath(); shape(ctx, m.body, line);
+      ctx.save(); ctx.clip(); ctx.fillStyle = 'rgba(20,40,10,.18)';
+      ctx.beginPath(); ctx.ellipse(R * .55, -R * .45, R * 1.05, R * .8, -.5, 0, TAU); ctx.fill(); ctx.restore();
+      // naama
+      const f = m.dir * R * .12;
+      ctx.fillStyle = INK;
+      if (m.blink > 0) { ctx.fillRect(f - R * .42, -R * 1.18, R * .2, line); ctx.fillRect(f + R * .22, -R * 1.18, R * .2, line); }
+      else for (const s of [-1, 1]) { ctx.beginPath(); ctx.ellipse(f + s * R * .32, -R * 1.16, R * .075, R * .11, 0, 0, TAU); ctx.fill(); }
+      ctx.beginPath(); ctx.moveTo(f - R * .4, -R * .82);
+      ctx.bezierCurveTo(f - R * .25, -R * .55, f - R * .12, -R * .78, f, -R * .78);
+      ctx.bezierCurveTo(f + R * .12, -R * .78, f + R * .25, -R * .55, f + R * .4, -R * .82);
+      ctx.strokeStyle = INK; ctx.lineWidth = line; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.restore();
+    }
+
+    function stepMewbel(m, dt) {
+      m.squash = Math.max(0, (m.squash || 0) - dt * 5);
+      m.blink = (m.blink || 0) - dt; if (m.blink < -4 && Math.random() < .02) m.blink = .14;
+      if (!m.hop) {
+        m.wait -= dt;
+        if (m.wait > 0) return;
+        m.dir = Math.abs(m.x - m.home) > 45 * U ? Math.sign(m.home - m.x) : (Math.random() < .5 ? -1 : 1);
+        m.hop = 1; m.t = 0; m.high = rnd(24, 54) * U; m.vx = m.dir * rnd(25, 60) * U;
+      }
+      m.t += dt / .55; m.x += m.vx * dt;
+      if (m.t >= 1) { m.hop = 0; m.t = 0; m.squash = 1; m.wait = Math.random() < .5 ? .12 : rnd(1, 4); }
+    }
+
+    function draw(t, dt = 0) {
+      smx += (mx - smx) * 0.05;
+      ctx.setTransform(D, 0, 0, D, 0, 0);
+      layers.forEach((L, i) => {
+        ctx.drawImage(L.c, -PAD - smx * L.par, 0, W + PAD * 2, H);
+        if (i === 0) for (const c of clouds) {
+          c.x += c.v * dt; if (c.x - c.w > W) c.x = -c.w;
+          drawCloud(c);
         }
+      });
+      for (const m of mewbels) { if (dt) stepMewbel(m, dt); drawMewbel(m); }
+      for (const f of flies) {
+        const on = Math.sin(t * 2.2 * f.s + f.p); if (on < 0) continue;
+        const x = (f.x + Math.sin(t * f.s + f.p) * 24 + t * f.s * 6) % W, y = f.y + Math.cos(t * f.s * 1.3 + f.p) * 12;
+        ctx.fillStyle = 'rgba(250,255,170,' + on * .3 + ')'; ctx.beginPath(); ctx.arc(x, y, 7 * U, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(253,255,215,' + on + ')'; ctx.beginPath(); ctx.arc(x, y, 2.4 * U, 0, TAU); ctx.fill();
       }
     }
 
     let last = 0, raf = 0;
     function loop(now) {
       raf = requestAnimationFrame(loop);
-      if (now - last < 33) return; // ~30 fps riittää pikseleille
+      if (now - last < 30) return; // ~30 fps riittää taustalle
+      const dt = Math.min(.05, (now - last) / 1000);
       last = now;
-      draw(now / 1000);
+      draw(now / 1000, dt);
     }
-    resize();
-    if (reduce) { draw(0); }
-    else { raf = requestAnimationFrame(loop); }
+    build(); draw(0);
+    if (!reduce) raf = requestAnimationFrame(loop);
     let rt;
-    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { resize(); if (reduce) draw(0); }, 120); });
-    if (reduce) addEventListener('scroll', () => draw(0), { passive: true });
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { build(); draw(last / 1000); }, 120); });
     addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = e.clientX / innerWidth * 2 - 1; }, { passive: true });
     document.addEventListener('visibilitychange', () => {
       if (reduce) return;
