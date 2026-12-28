@@ -76,7 +76,7 @@
     <h1>Buddy Adventures</h1>
     <p>Nappaa buddyja, rakenna koti ja voita kuusi kuningatarta.</p>
     <a class="button" href="#lataa" data-lataa>Lataa peli</a>
-    <p class="small">Ilmainen, Windowsille, noin 152 Mt</p>
+    <p class="small">Ilmainen, Windowsille, noin 155 Mt</p>
   </div>
   <svg class="shore" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18V80H0Z" fill="#c9cf98" stroke="none"/>
@@ -282,14 +282,14 @@
       <img src="kuvat/buddydex.jpg" alt="Buddydex-sivu" loading="lazy">
       <div>
         <h2>Buddydex</h2>
-        <p>Buddydexiin tulevat kaikki 102 buddya: tyypit, kyky, hyökkäykset ja missä ne asuvat.</p>
+        <p>Buddydexiin tulevat kaikki 105 buddya: tyypit, kyky, hyökkäykset ja missä ne asuvat.</p>
         <p style="margin-top:12px">Uuden buddyn saa Buddydexiin, kun sitä litistää.</p>
       </div>
     </div>
   </section>
   <section class="queen">
     <div class="wrap one">
-      <div><h2>Kaikki buddyt</h2><p>Suolla asuu kymmenen eriväristä Mewbeliä, ja muilla alueilla on omansa. Mewbel kehittyy tasolla 30 Mewbalboliksi. Joillakin muillakin buddyilla on oma muoto eri alueella, esimerkiksi Lefchonk Sakura Form ja Venonat Haunted Form. Uusin buddy on LeStonks, rahabuddy, joka nukkuu kolikoiden päällä Sparkle Fieldsissä ja Great Cavernissa. Kun hyppäät, kaverisi hyppää mukana!</p></div>
+      <div><h2>Kaikki buddyt</h2><p>Suolla asuu kymmenen eriväristä Mewbeliä, ja muilla alueilla on omansa. Mewbel kehittyy tasolla 30 Mewbalboliksi. Joillakin muillakin buddyilla on oma muoto eri alueella, esimerkiksi Lefchonk Sakura Form ja Venonat Haunted Form. Uusin buddy on LeStonks, rahabuddy, joka nukkuu kolikoiden päällä Sparkle Fieldsissä ja Great Cavernissa. Tasolla 26 se kehittyy Oinkorichiksi, jonka selässä kasvaa rahapuu. Kun olet voittanut kaikki kuningattaret, viimeisestä tornista kävelee esiin Verneas ja taivaalta liitää Wyweltal: saat Life Ballin ja voit pitää vain toisen heistä! Kun hyppäät, kaverisi hyppää mukana!</p></div>
       <div class="all"><img src="kuvat/buddyt1.jpg" alt="Buddydexin sivu 1" loading="lazy"><img src="kuvat/buddyt2.jpg" alt="Buddydexin sivu 2" loading="lazy"><img src="kuvat/buddyt3.jpg" alt="Buddydexin sivu 3" loading="lazy"><img src="kuvat/buddyt4.jpg" alt="Buddydexin sivu 4" loading="lazy"><img src="kuvat/buddyt5.jpg" alt="Buddydexin sivu 5" loading="lazy"></div>
     </div>
   </section>
@@ -447,7 +447,7 @@
 <script>
 // Asennustiedosto on kahdessa osassa, koska GitHubissa yksi tiedosto saa olla enintään 100 Mt.
 (() => {
-  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 152209408, versio = '20261228-4', napit = [...document.querySelectorAll('[data-lataa]')];
+  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 155201024, versio = '20261228-5', napit = [...document.querySelectorAll('[data-lataa]')];
   const tekstit = napit.map(n => n.textContent); let kesken = false; const kerro = t => napit.forEach((n, i) => n.textContent = t || tekstit[i]);
   async function lataa(e) {
     e.preventDefault(); if (kesken) return; kesken = true; let saatu = 0; const palat = [];
