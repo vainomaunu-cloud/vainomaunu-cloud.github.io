@@ -80,7 +80,7 @@
       animation: rise .5s .55s steps(5) both;
     }
     h1 .ch { display: inline-block; animation: wave 1.6s steps(4) infinite; animation-delay: calc(var(--n) * -.12s); }
-    h1 .word { display: inline-block; white-space: nowrap; }
+    h1 .word { display: block; white-space: nowrap; }
     @keyframes wave {
       0%, 100% { transform: translateY(0); }
       25% { transform: translateY(calc(var(--u) * -1)); }
