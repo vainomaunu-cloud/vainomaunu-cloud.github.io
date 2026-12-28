@@ -447,7 +447,7 @@
 <script>
 // Asennustiedosto on kahdessa osassa, koska GitHubissa yksi tiedosto saa olla enintään 100 Mt.
 (() => {
-  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 152208384, versio = '20261228-3', napit = [...document.querySelectorAll('[data-lataa]')];
+  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 152209408, versio = '20261228-4', napit = [...document.querySelectorAll('[data-lataa]')];
   const tekstit = napit.map(n => n.textContent); let kesken = false; const kerro = t => napit.forEach((n, i) => n.textContent = t || tekstit[i]);
   async function lataa(e) {
     e.preventDefault(); if (kesken) return; kesken = true; let saatu = 0; const palat = [];
