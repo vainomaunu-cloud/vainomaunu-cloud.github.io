@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Buddy Swamp Survival – lataa peli</title>
-<meta name="description" content="Kävele rauhassa suolla. Et ole siellä yksin. Lataa Buddy Swamp Survival Windowsille.">
+<title>Buddy Adventures – lataa peli</title>
+<link rel="icon" type="image/png" href="kuvat/kuvake.png">
+<meta name="description" content="Nappaa buddyja, rakenna koti ja voita kuusi kuningatarta. Lataa Buddy Adventures Windowsille.">
 <style>
   :root { --ink:#15131c; --red:#a83232; --red-lit:#c23d3d; --sand:#c9cf98; --grass:#8a9a68; --grass-dark:#4f5d42; --night:#2f3b2a; --paper:#f6f4fb; }
   * { box-sizing:border-box; }
@@ -35,9 +36,20 @@
 
   .queen { padding-bottom:0; }
   .queen .wrap { display:grid; grid-template-columns:1.5fr 1fr; gap:36px; align-items:center; }
+  .queen .flip { grid-template-columns:1fr 1.5fr; }
+  .queen .wide { grid-column:1/-1; }
   .queen img { border:4px solid var(--ink); border-radius:14px; }
   .queen h2 { margin-bottom:12px; }
+  .queen .one { grid-template-columns:1fr; gap:24px; }
+  .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:28px 20px; }
+  .cards img { aspect-ratio:16/10; object-fit:cover; }
+  .cards h3 { font-size:24px; margin-top:12px; }
+  .all { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
   .word { margin-top:16px; font-size:22px; font-weight:bold; overflow-wrap:anywhere; }
+
+  .trailer { padding-bottom:0; }
+  .trailer video { display:block; width:100%; aspect-ratio:16/9; background:var(--ink); border:4px solid var(--ink); border-radius:14px; }
+  .trailer video:focus-visible { outline:4px solid var(--red); outline-offset:3px; }
 
   .start { background:var(--night); color:var(--paper); }
   .start .wrap { display:grid; grid-template-columns:1.25fr 1fr; gap:56px; }
@@ -51,7 +63,7 @@
   .end { text-align:center; }
   .end .button { margin-top:0; }
   @media (max-width:760px) {
-    .who { grid-template-columns:1fr 1fr; } .queen .wrap { grid-template-columns:1fr; } .start .wrap { grid-template-columns:1fr; }
+    .who { grid-template-columns:1fr 1fr; } .queen .wrap, .queen .flip { grid-template-columns:1fr; } .start .wrap { grid-template-columns:1fr; } .cards { grid-template-columns:1fr 1fr; } .all { grid-template-columns:1fr; }
     .hero { background-position:58% 45%; }
     .hero::before { background:rgba(21,19,28,.55); }
   }
@@ -61,10 +73,10 @@
 
 <header class="hero">
   <div class="wrap">
-    <h1>Buddy Swamp Survival</h1>
-    <p>Kävele rauhassa suolla. Et ole siellä yksin.</p>
-    <a class="button" href="buddy-swamp-survival-asennus.exe" download>Lataa peli</a>
-    <p class="small">Ilmainen, Windowsille, 46 Mt</p>
+    <h1>Buddy Adventures</h1>
+    <p>Nappaa buddyja, rakenna koti ja voita kuusi kuningatarta.</p>
+    <a class="button" href="#lataa" data-lataa>Lataa peli</a>
+    <p class="small">Ilmainen, Windowsille, noin 191 Mt</p>
   </div>
   <svg class="shore" viewBox="0 0 1200 80" preserveAspectRatio="none" aria-hidden="true">
     <path d="M0 22 60 50 230 46 330 72 470 66 590 28 690 62 850 56 930 30 1060 40 1200 18V80H0Z" fill="#c9cf98" stroke="none"/>
@@ -73,20 +85,274 @@
 </header>
 
 <main>
+  <section class="trailer">
+    <div class="wrap">
+      <h2>Traileri</h2>
+      <video src="traileri.mp4" poster="kuvat/traileri.jpg" controls playsinline preload="metadata" aria-label="Buddy Adventures -traileri"></video>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/tulikarpaset.jpg" alt="Firefly Forest yöllä: tulikärpäsiä ja kivirakennus" loading="lazy">
+      <div>
+        <h2>Suon viisi paikkaa</h2>
+        <p>Swampstartissa asuvat Guazly, Flamigato ja Murrcoco. Mudcake on täynnä Lefchonkin pesiä. Mushroom Loudnessissa on torni ja paljon Mewbelejä. Firefly Forestissa lentää tulikärpäsiä. Backrooms on täynnä keltaisia huoneita.</p>
+        <p style="margin-top:12px">Jokaisessa paikassa on kivirakennus. Kun käyt sen luona kerran, voit lentää sinne kartasta.</p>
+        <p style="margin-top:12px"><img src="kuvat/suokartta.jpg" alt="Suon kartta, jossa näkyvät viisi paikkaa" loading="lazy"></p>
+        <p style="margin-top:12px">Alkuvalikossa on kolme tallennusta, joten samalla koneella voi pelata kolmea eri peliä.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Lumialueen viisi paikkaa</h2>
+        <p>Snowstartissa on lumimajoja. Crystal Lakella kasvaa jättikristalleja. Jinglewood on täynnä valoja ja lahjoja. Snowman Townissa asuvat lumiukot. Icicle Pointissa on Snowbalbolin torni.</p>
+        <p style="margin-top:12px">Joka paikassa on kivirakennus, ja sinne voi lentää kartasta.</p>
+        <p style="margin-top:12px"><img src="kuvat/kristallijarvi.jpg" alt="Crystal Lake ja jättikristallit" loading="lazy"></p>
+      </div>
+      <img src="kuvat/jinglewood.jpg" alt="Jinglewood yöllä: kuusia, valoja ja kivirakennus" loading="lazy">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Dr. Meatball</h2>
+        <p>Uusi peli alkaa valkoisesta maailmasta. Siellä Dr. Meatball antaa Buddydexin ja opettaa nappaamaan buddyja ja rakentamaan.</p>
+        <p style="margin-top:12px">Kun voitat pomon, hän putoaa taivaalta ja kehuu sinua.</p>
+        <p style="margin-top:12px">Hän puhuu englantia, ja hänet on tehty spagetista.</p>
+      </div>
+      <img src="kuvat/tohtori.jpg" alt="Dr. Meatball valkoisessa maailmassa" loading="lazy">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Kuusi aluetta</h2><p>Aloitat suolta. Uusi alue aukeaa, kun voitat edellisen tornin kuningattaren.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/lumibiomi.jpg" alt="Lumiukko ja jäätynyt järvi" loading="lazy"><h3>Lumibiomi</h3><p>Aukeaa suon tornista.</p></article>
+        <article><img src="kuvat/lumisuo.jpg" alt="Luminen suo" loading="lazy"><h3>Luminen suo</h3><p>Aukeaa lumibiomin tornista.</p></article>
+        <article><img src="kuvat/syksymetsa.jpg" alt="Syksyinen metsä" loading="lazy"><h3>Syksymetsä</h3><p>Täällä voi kalastaa.</p></article>
+        <article><img src="kuvat/savanni.jpg" alt="Savanni ja akaasiapuita" loading="lazy"><h3>Savanni</h3><p>Täällä on neljä kylää ja omat puut.</p></article>
+        <article><img src="kuvat/avaruus.jpg" alt="Violetti avaruussaari ja planeettoja" loading="lazy"><h3>Avaruussaaret</h3><p>Tänne pääsee vain raketilla.</p></article>
+        <article><img src="kuvat/ramengrowth.jpg" alt="Mr. Spaghetti ja ramenkulhon muotoisia taloja" loading="lazy"><h3>Ramengrowth</h3><p>Dr. Meatballin suvun kylä savannilla. Täällä asuvat Mr. Noodles, Mr. Spaghetti ja viisi muuta.</p></article>
+        <article><img src="kuvat/raketti.jpg" alt="Raketti nousee savannilta" loading="lazy"><h3>Raketti</h3><p>Auta savannin insinööriä, niin saat sen.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/kuningatar-taistelu.jpg" alt="Warmoth taistelee Mewbalbolia vastaan taivaalla" loading="lazy">
+      <div>
+        <h2>Tornit ja kuningattaret</h2>
+        <p>Joka alueella on torni, ja siellä odottaa alueen oma kuningatar.</p>
+        <p style="margin-top:12px">Taistelut käydään taivaalla valkoisella areenalla. Valitse joka vuorolla hyökkäys, heitä pallo, vaihda buddya tai pakene.</p>
+      </div>
+    </div>
+  </section>
   <section class="queen">
     <div class="wrap">
       <img src="kuvat/mewbalbol.jpg" alt="Mewbalbol suolla">
       <div>
         <h2>Mewbalbol</h2>
-        <p>Mewbelien kuningatar. Se on tosi iso, ja niitä on koko suolla vain yksi.</p>
+        <p>Mewbelien kuningatar. Se on tosi iso, ja se vartioi suon tornia.</p>
         <p class="word">ÄÖrthöäööpippläsigäziibörbbarbarbarbgcuhrbalblablo</p>
       </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Juttele kyläläisille</h2>
+        <p>Kirjoita kyläläiselle mitä vain, niin se vastaa. Peli puhuu englantia.</p>
+        <p style="margin-top:12px">Kyläläisen äly on pelin sisällä, joten se ei tarvitse nettiä.</p>
+      </div>
+      <img src="kuvat/juttelu.jpg" alt="Pipkin-Mewbel juttelee kylässä" loading="lazy">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Sed, Trecap ja Burneed</h2><p>Syysmetsässä kasvaa Sed. Se kehittyy tasolla 20 Trecapiksi. Jos siihen on osunut 20 tulihyökkäystä ennen sitä, siitä tulee Burneed.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/sed.jpg" alt="Sed syysmetsässä" loading="lazy"><h3>Sed</h3><p>Maatyypin siemen, jolla on lehti päässä. Buddies-sivulta näkee, montako tuliosumaa se on saanut.</p></article>
+        <article><img src="kuvat/trecap.jpg" alt="Trecap kynnet auki" loading="lazy"><h3>Trecap</h3><p>Maa ja taistelu. Isot kynnet aukeavat, kun se on vihainen tai taistelee. Oppii Moonblastin.</p></article>
+        <article><img src="kuvat/burneed.jpg" alt="Burneed ja sen liekit" loading="lazy"><h3>Burneed</h3><p>Tuli ja pimeä. Liekit liikkuvat sen päässä ja mustassa lehdessä.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Backrooms, Puzly ja Puzzlerigus</h2><p>Suon reunassa on vanha talo, jonka sisällä on sokkelo keltaisia huoneita. Siellä asuvat Puzly ja Puzzlerigus. Ne ovat tyypiltään psyykkinen ja haamu.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/backrooms.jpg" alt="Backrooms-talo suolla" loading="lazy"><h3>Backrooms</h3><p>Talon vieressä on kivirakennus, joten sinne voi lentää kartasta.</p></article>
+        <article><img src="kuvat/puzly.jpg" alt="Puzly keltaisessa huoneessa" loading="lazy"><h3>Puzly</h3><p>Yksisilmäinen palapelin pala. Kehittyy tasolla 9 Puzzlerigukseksi.</p></article>
+        <article><img src="kuvat/puzzlerigus.jpg" alt="Puzzlerigus keltaisessa huoneessa" loading="lazy"><h3>Puzzlerigus</h3><p>Neljä palaa ja iso hammasrivi. Palat lentävät erilleen, kun se hyökkää.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Rudoeer ja Lighthodeer</h2><p>Nämä porot asuvat lumialueella. Kun Lighthodeer on ulkona pallosta, sen selässä voi ratsastaa: katso sitä ja paina E. Se on puolitoista kertaa niin nopea kuin sinä juosten.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/rudoeer.jpg" alt="Rudoeer lumessa" loading="lazy"><h3>Rudoeer</h3><p>Perustyyppi, jolla on punainen nenä. Kehittyy tasolla 15 Lighthodeeriksi.</p></article>
+        <article><img src="kuvat/lighthodeer.jpg" alt="Lighthodeer kuusien edessä" loading="lazy"><h3>Lighthodeer</h3><p>Tyypiltään taistelu ja perus. Sen kuono on majakka.</p></article>
+        <article><img src="kuvat/ratsastus.jpg" alt="Pelaaja ratsastaa Lighthodeerilla jään yli" loading="lazy"><h3>Ratsastus</h3><p>Kaksi pelaajaa voi ratsastaa yhtä aikaa, kun kummallakin on oma Lighthodeer.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Venonat ja Venoquik</h2><p>Nämä ötökät asuvat jäällä Crystal Lakella ja Icicle Pointissa. Ne ovat tyypiltään maa ja ötökkä.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/venonat.jpg" alt="Venonat lumialueella" loading="lazy"><h3>Venonat</h3><p>Pörröinen ja rauhallinen. Kehittyy tasolla 8 Venoquikiksi.</p></article>
+        <article><img src="kuvat/venoquik.jpg" alt="Venoquik jäällä" loading="lazy"><h3>Venoquik</h3><p>Pelin nopein buddy, mutta vain jäällä. Lumella se kävelee tavallista vauhtia.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Kolme uutta buddya</h2><p>Nämä kehittyvät kaksi kertaa. Niitä löytyy savannilta ja suolta.</p></div>
+      <div class="cards">
+        <article><img src="kuvat/guazly.jpg" alt="Guazly savannilla" loading="lazy"><h3>Guazly</h3><p>Kehittyy tasolla 16 Guazzleksi ja tasolla 34 Guazluavaziksi.</p></article>
+        <article><img src="kuvat/flamigato.jpg" alt="Flamigato savannilla" loading="lazy"><h3>Flamigato</h3><p>Kehittyy tasolla 15 Flamorgatoksi ja tasolla 33 Flamescadaraksi.</p></article>
+        <article><img src="kuvat/murrcoco.jpg" alt="Murrcoco savannilla" loading="lazy"><h3>Murrcoco</h3><p>Kehittyy tasolla 17 Murrcaloriksi ja tasolla 35 Murrkedrigeksi.</p></article>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/savannant.jpg" alt="Savannant savannilla yöllä" loading="lazy">
+      <div>
+        <h2>Savanthump ja Savannant</h2>
+        <p>Nämä tulevat savannille vain yöllä. Savanthump lentelee ympäriinsä, ja tasolla 19 siitä tulee Savannant.</p>
+        <p style="margin-top:12px">Savannant esittää puuta. Jos hakkaat sitä, se suuttuu.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Lefchonk</h2>
+        <p>Nukkuu mutalammikossa. Jos kävelet läheltä, se herää vihaisena. Joskus Mewbel nukkuu siihen nojaten.</p>
+        <p class="word">flöh</p>
+      </div>
+      <img src="kuvat/lefchonk.jpg" alt="Vihainen Lefchonk mutalammikossa">
+      <img class="wide" src="kuvat/lefchonk-unet.jpg" alt="Sininen Mewbel nukkuu nojaten nukkuvaan Lefchonkiin">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/oinkoswamp.jpg" alt="Oinkoswamp seisoo mutalammikossa, puu selässään">
+      <div>
+        <h2>Oinkoswamp</h2>
+        <p>Lefchonk kehittyy Oinkoswampiksi tasolla 17. Se ilmestyy joskus Lefchonkin mutalammikolle. Selässä kasvaa puu, ja siinä roikkuu lyhty.</p>
+        <p class="word">OINKO!</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Snowbel</h2>
+        <p>Lumen peittämä Mewbel. Se asuu lumibiomissa ja aivastelee välillä.</p>
+        <p class="word">snuuw, atziuh</p>
+      </div>
+      <img src="kuvat/snowbel.jpg" alt="Snowbel lumessa">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/warmoth.jpg" alt="Warmoth lentää suon yllä">
+      <div>
+        <h2>Warmoth</h2>
+        <p>Iso koi, joka lentelee ympäri suota. Joskus se tulee kiertämään sinua.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Flacoon</h2>
+        <p>Roikkuu puista seitillä silmät kiinni. Silmät aukeavat vasta, kun se suuttuu. Tasolla 14 siitä tulee Warmoth.</p>
+      </div>
+      <img src="kuvat/flacoon.jpg" alt="Flacoon roikkuu puusta seitin varassa">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/buddydex.jpg" alt="Buddydex-sivu" loading="lazy">
+      <div>
+        <h2>Buddydex</h2>
+        <p>Buddydexiin tulevat kaikki 255 buddya: tyypit, kyky, hyökkäykset ja missä ne asuvat.</p>
+        <p style="margin-top:12px">Uuden buddyn saa Buddydexiin, kun sitä litistää.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap one">
+      <div><h2>Kaikki buddyt</h2><p>Mewbeleistä on yli 50 muotoa, ja jokainen niistä kehittyy tasolla 30 omaksi Mewbalbolikseen.</p></div>
+      <div class="all"><img src="kuvat/buddyt1.jpg" alt="Buddyt, osa 1" loading="lazy"><img src="kuvat/buddyt2.jpg" alt="Buddyt, osa 2" loading="lazy"><img src="kuvat/buddyt3.jpg" alt="Buddyt, osa 3" loading="lazy"><img src="kuvat/buddyt4.jpg" alt="Buddyt, osa 4" loading="lazy"></div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/kaksinpeli.jpg" alt="Kaksi pelaajaa samassa pelissä, ruutu on jaettu kahtia" loading="lazy">
+      <div>
+        <h2>Pelaa kaverin kanssa</h2>
+        <p>Kaksi voi pelata samalla koneella samaa tallennusta. Ruutu jaetaan kahtia: ykkönen ohjaa näppäimistöllä ja hiirellä, kakkonen ohjaimella. Kummallakin on omat buddyt, tavarat ja pallot, ja taistelu näkyy vain taistelijan puolella. PC-laatikko on yhteinen. Valitse valikosta 2 PLAYERS tai ADD PLAYER 2.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Kimaltavat buddyt</h2>
+        <p>Joka buddylla on harvinainen kimaltava väri. Sellaisia on yksi kahdestatuhannesta.</p>
+      </div>
+      <img src="kuvat/kimallus.jpg" alt="Kimaltava buddy" loading="lazy">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/kaveri.jpg" alt="Oma buddy kävelee vieressä" loading="lazy">
+      <div>
+        <h2>Kävele buddyn kanssa</h2>
+        <p>Oma buddy voi kulkea mukanasi. G-nappi päästää sen ulos ja kutsuu sen takaisin. Loput säilyvät Buddy PC:llä, jonka voit rakentaa itse.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Pallot ja ritsa</h2>
+        <p>Lukitse katse buddyyn ja heitä pallo. Palloja on neljä: Grenium, Sulfur, Uranium ja paras Galaxite.</p>
+        <p style="margin-top:12px">Ritsalla ammuttu pallo kaartuu kohti buddya. Galaxitea löytyy vain avaruussaarilta, ja siitä saa parhaat työkalut.</p>
+      </div>
+      <img src="kuvat/reppu.jpg" alt="Tavarat ja varusteet" loading="lazy">
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap">
+      <img src="kuvat/koti.jpg" alt="Mökki, nuotio ja kurpitsalyhty syysmetsässä" loading="lazy">
+      <div>
+        <h2>Rakenna oma koti</h2>
+        <p>Kerää tikkuja ja kiviä ja tee kirves. Aseta sitten osat paikoilleen ja pidä F pohjassa.</p>
+        <p style="margin-top:12px">Joka alueelta saa omia tavaroita.</p>
+      </div>
+    </div>
+  </section>
+  <section class="queen">
+    <div class="wrap flip">
+      <div>
+        <h2>Kalasta ja paista</h2>
+        <p>Tee onki ja nappaa kala syksymetsän lammesta. Paista se nuotiolla, niin voit syödä sen.</p>
+      </div>
+      <img src="kuvat/kalastus.jpg" alt="Kalastusta syysmetsän lammella" loading="lazy">
     </div>
   </section>
   <section>
     <div class="wrap">
       <h2>Mewbelit</h2>
-      <p class="lead">Piikikkäitä palloja, joilla on sieni päässä. Jokainen väri sanoo omaa sanaansa.</p>
+      <p class="lead">Piikikkäitä palloja, joilla on sieni päässä. Jokainen sanoo omaa sanaansa. Nämä asuvat suolla.</p>
       <div class="who">
         <article><img src="kuvat/mewbel-violetti.jpg" alt="Violetti Mewbel"><h3>Ā</h3><p>Violetti Mewbel</p></article>
         <article><img src="kuvat/mewbel-vihrea.jpg" alt="Vihreä Mewbel"><h3>ōrth</h3><p>Vihreä Mewbel</p></article>
@@ -108,11 +374,10 @@
         <h2>Näin pääset pelaamaan</h2>
         <ol>
           <li>Lataa peli yllä olevasta napista.</li>
-          <li>Avaa ladattu <b>buddy-swamp-survival-asennus.exe</b>. Se asentaa pelin ja laittaa kuvakkeen työpöydälle.</li>
+          <li>Avaa ladattu <b>buddy-adventures-asennus.exe</b>. Se asentaa pelin ja laittaa kuvakkeen työpöydälle.</li>
           <li>Paina <b>Pelaa nyt</b>, tai avaa peli myöhemmin työpöydän kuvakkeesta.</li>
           <li>Windows voi varoittaa tuntemattomasta julkaisijasta, koska peli on kotitekoinen.</li>
         </ol>
-        <p class="zip">Etkö halua asentaa? <a href="buddy-swamp-survival-windows.zip" download>Lataa peli zip-tiedostona</a>.</p>
       </div>
       <div>
         <h2>Ohjaimet</h2>
@@ -121,15 +386,83 @@
           <dt>Hiiri</dt><dd>katso ympärille</dd>
           <dt>Shift</dt><dd>juokse</dd>
           <dt>Välilyönti</dt><dd>hyppää</dd>
+          <dt>E</dt><dd>ota maasta, avaa ovi, puhu, nouse ratsaille</dd>
+          <dt>Vasen hiiri</dt><dd>litistä buddya, lyö työkalulla tai heitä pallo, kun katse on lukittu</dd>
+          <dt>Oikea hiiri</dt><dd>pidä pohjassa, niin katse lukittuu buddyyn</dd>
+          <dt>1 - 8</dt><dd>vaihda, mitä on kädessä</dd>
+          <dt>Tab</dt><dd>reppu, craftaus ja Buddydex</dd>
+          <dt>B</dt><dd>rakenna</dd>
+          <dt>F</dt><dd>pidä pohjassa, niin rakennus valmistuu</dd>
+          <dt>Q</dt><dd>oma buddy taisteluun</dd>
+          <dt>R</dt><dd>vaihda buddya tai käännä rakennusta</dd>
+          <dt>G</dt><dd>buddy ulos kävelemään ja takaisin</dd>
+          <dt>X</dt><dd>pura rakennus</dd>
+          <dt>H</dt><dd>syö</dd>
+          <dt>K</dt><dd>avaa kartta</dd>
           <dt>M</dt><dd>äänet pois tai päälle</dd>
           <dt>Esc</dt><dd>tauko</dd>
           <dt>Alt + F4</dt><dd>sulje peli</dd>
+        </dl>
+        <h2 style="margin-top:1.2em">PlayStation-ohjain</h2>
+        <dl>
+          <dt>Vasen tatti</dt><dd>kävele</dd>
+          <dt>Oikea tatti</dt><dd>katso ympärille</dd>
+          <dt>L2</dt><dd>pidä pohjassa, niin katse lukittuu buddyyn</dd>
+          <dt>L3</dt><dd>juokse</dd>
+          <dt>X</dt><dd>hyppää</dd>
+          <dt>Neliö</dt><dd>ota maasta, avaa ovi, puhu, nouse ratsaille (pohjassa: rakenna)</dd>
+          <dt>R2</dt><dd>litistä buddya, lyö työkalulla tai heitä pallo, kun katse on lukittu</dd>
+          <dt>L1 ja R1</dt><dd>vaihda, mitä on kädessä</dd>
+          <dt>Ympyrä</dt><dd>reppu, craftaus ja Buddydex</dd>
+          <dt>Risti ylös</dt><dd>oma buddy taisteluun</dd>
+          <dt>Risti alas</dt><dd>syö</dd>
+          <dt>Risti vasemmalle</dt><dd>buddy ulos kävelemään ja takaisin</dd>
+          <dt>Risti oikealle</dt><dd>vaihda buddya</dd>
+          <dt>Kolmio</dt><dd>avaa kartta</dd>
+          <dt>Options</dt><dd>tauko</dd>
+        </dl>
+        <h2 style="margin-top:1.2em">Kakkospelaaja ilman ohjainta</h2>
+        <dl>
+          <dt>Nuolet</dt><dd>kävele</dd>
+          <dt>Numerot 4 6 8 5</dt><dd>katso ympärille</dd>
+          <dt>Numero 0</dt><dd>hyppää</dd>
+          <dt>Oikea Shift</dt><dd>juokse</dd>
+          <dt>Numeroiden Enter</dt><dd>litistä, heitä tai käytä</dd>
+          <dt>Numeroiden pilkku</dt><dd>ota maasta, avaa ovi (pohjassa: rakenna)</dd>
+          <dt>Numeroiden +</dt><dd>pidä pohjassa, niin katse lukittuu buddyyn</dd>
+          <dt>Numerot 7 ja 9</dt><dd>vaihda, mitä on kädessä</dd>
+          <dt>Numero 1</dt><dd>buddy ulos ja takaisin</dd>
+          <dt>Numero 2</dt><dd>oma buddy taisteluun</dd>
+          <dt>Numero 3</dt><dd>syö</dd>
+          <dt>Numeroiden -</dt><dd>vaihda buddya</dd>
+          <dt>Numeroiden /</dt><dd>reppu</dd>
+          <dt>Numeroiden *</dt><dd>avaa kartta</dd>
         </dl>
       </div>
     </div>
   </section>
 
-  <section class="end"><a class="button" href="buddy-swamp-survival-asennus.exe" download>Lataa peli</a></section>
+  <section class="end"><a class="button" href="#lataa" data-lataa>Lataa peli</a></section>
 </main>
+<script>
+// Asennustiedosto on kahdessa osassa, koska GitHubissa yksi tiedosto saa olla enintään 100 Mt.
+(() => {
+  const osat = ['buddy-adventures-asennus.osa1', 'buddy-adventures-asennus.osa2'], koko = 190513152, versio = '20261228', napit = [...document.querySelectorAll('[data-lataa]')];
+  const tekstit = napit.map(n => n.textContent); let kesken = false; const kerro = t => napit.forEach((n, i) => n.textContent = t || tekstit[i]);
+  async function lataa(e) {
+    e.preventDefault(); if (kesken) return; kesken = true; let saatu = 0; const palat = [];
+    try {
+      for (const osa of osat) {
+        const v = await fetch(osa + '?v=' + versio); if (!v.ok) throw new Error(v.status); const lukija = v.body.getReader();
+        for (;;) { const { done, value } = await lukija.read(); if (done) break; palat.push(value); saatu += value.length; kerro('Ladataan ' + Math.floor(saatu / koko * 100) + ' %'); }
+      }
+      if (saatu !== koko) throw new Error('koko');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(palat, { type: 'application/octet-stream' })); a.download = 'buddy-adventures-asennus.exe'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); kerro();
+    } catch (x) { kerro('Lataus ei onnistunut, yritä uudelleen'); }
+    kesken = false;
+  }
+  napit.forEach(n => n.addEventListener('click', lataa));
+})();
+</script>
 </body>
 </html>
