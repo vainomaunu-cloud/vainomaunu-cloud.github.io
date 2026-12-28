@@ -489,11 +489,11 @@
       clouds = Array.from({ length: Math.max(3, Math.round(W / 330)) }, (_, i, n = Math.max(3, Math.round(W / 330))) => (
         { x: (i + r(.1, .7)) * (W + 400) / n, y: H * r(.23, .36), w: r(110, 210) * U, h: r(17, 25) * U, a: r(-.09, .12), v: r(4, 10) }));
 
-      const cols = [['#a4e01f', '#d23b34'], ['#8f63d8', '#e8963a'], ['#f0c22e', '#5b8fe0'], ['#e8893a', '#7a4fb0'], ['#5fc9c0', '#e06a9a'], ['#a4e01f', '#a8557f']];
+      const caps = ['#d23b34', '#e8963a', '#5b8fe0', '#7a4fb0', '#e06a9a', '#a8557f']; // vartalo aina vihreä, lakki vaihtelee
       const spots = W > 900 ? [.07, .19, .3, .7, .81, .94] : [.12, .5, .88];
       mewbels = spots.map((s, i) => ({
         x: s * W, home: s * W, y: shore + (H - shore) * (W > 900 ? r(.4, .8) : r(.62, .85)), r: r(25, 33) * U,
-        body: cols[i][0], cap: cols[i][1], t: 0, wait: r(.3, 3), hop: 0, dir: 1, high: 0
+        body: '#a4e01f', cap: caps[i], t: 0, wait: r(.3, 3), hop: 0, dir: 1, high: 0
       })).sort((a, b) => a.y - b.y);
       flies = Array.from({ length: Math.round(W / 60) }, () => ({ x: r(0, W), y: r(H * .45, H * .95), p: r(0, 6.28), s: r(.4, 1.2) }));
     }
